@@ -107,17 +107,24 @@ window.CppHighlight = (function () {
     return out;
   }
 
-  function renderCodeBlock(code, langLabel = "C / C++") {
+  function renderCodeBlock(code, langLabel = "C / C++", options = {}) {
     if (!code) return "";
+    const hlSet = new Set(Array.isArray(options.highlightLines) ? options.highlightLines : []);
+    const stepLabel = options.stepLabel || "";
     const lines = code.split("\n");
     const linesHtml = lines
-      .map((ln, idx) => `<div class="code-line"><span class="code-ln">${idx + 1}</span><span class="code-src">${highlightLine(ln) || " "}</span></div>`)
+      .map((ln, idx) => {
+        const lineNo = idx + 1;
+        const active = hlSet.has(lineNo);
+        const badge = active && stepLabel ? `<span class="code-step-badge">◀ ${esc(stepLabel)}</span>` : "";
+        return `<div class="code-line${active ? " is-active" : ""}"><span class="code-ln">${lineNo}</span><span class="code-src">${highlightLine(ln) || " "}</span>${badge}</div>`;
+      })
       .join("");
     const encoded = encodeURIComponent(code);
     return `
       <div class="code-wrap">
         <div class="code-head">
-          <span>${esc(langLabel)}</span>
+          <span>${esc(langLabel)}${hlSet.size > 0 && stepLabel ? ` · <strong style="color:#fbbf24;">Đang chạy ${esc(stepLabel)}</strong>` : ""}</span>
           <button type="button" class="copy-btn" data-copy="${encoded}">Sao chép code</button>
         </div>
         <pre class="code-pre">${linesHtml}</pre>

@@ -3,6 +3,8 @@
   const META = window.ET2031_META;
   const QUESTIONS = window.ET2031_QUESTIONS;
   const SLIDE_HINTS = window.ET2031_SLIDE_HINTS;
+  const ROADMAP = window.ET2031_ROADMAP;
+  const EXPLAIN = window.ET2031_EXPLAIN;
   const Q_MAP = new Map(QUESTIONS.map((q) => [q.id, q]));
   const STORAGE_KEY = "et2031_hust_state_v1";
 
@@ -10,8 +12,18 @@
   let store = loadStore();
 
   // Ephemeral UI state
-  let currentView = "dashboard"; // dashboard | workspace | bank | slides | analytics
+  let currentView = "dashboard"; // dashboard | roadmap | workspace | bank | slides | analytics
   let activeSlideId = "C4";
+  let roadmapHideDone = false;
+  let expStepState = {}; // { [qId]: { step: 0, showAll: false } }
+
+  function getExpState(qId, totalSteps) {
+    if (!expStepState[qId]) expStepState[qId] = { step: 0, showAll: true };
+    const st = expStepState[qId];
+    if (st.step >= totalSteps) st.step = Math.max(0, totalSteps - 1);
+    if (st.step < 0) st.step = 0;
+    return st;
+  }
   let bankState = {
     search: "",
     part: "all",
@@ -33,6 +45,12 @@
       records: {},
       bookmarks: [],
       roadmapDone: [],
+      roadmapConfig: {
+        mode: "standard14", // sprint7 | standard14 | deep35 | custom
+        examDate: ROADMAP ? ROADMAP.getDefaultExamDateISO() : "",
+        goal: "good", // pass | good | master
+        checkedModules: []
+      },
       examHistory: [] // { title, score, total, durationSec, date }
     };
   }
@@ -41,7 +59,12 @@
     try {
       const raw = localStorage.getItem(STORAGE_KEY);
       if (!raw) return defaultStore();
-      return Object.assign(defaultStore(), JSON.parse(raw));
+      const parsed = JSON.parse(raw);
+      const def = defaultStore();
+      const merged = Object.assign(def, parsed);
+      merged.roadmapConfig = Object.assign({}, def.roadmapConfig, parsed.roadmapConfig || {});
+      if (!Array.isArray(merged.roadmapConfig.checkedModules)) merged.roadmapConfig.checkedModules = [];
+      return merged;
     } catch {
       return defaultStore();
     }
@@ -286,6 +309,7 @@
   function render() {
     const root = document.getElementById("appRoot");
     if (currentView === "dashboard") root.innerHTML = renderDashboard();
+    else if (currentView === "roadmap") root.innerHTML = renderRoadmap();
     else if (currentView === "workspace") root.innerHTML = renderWorkspace();
     else if (currentView === "bank") root.innerHTML = renderBank();
     else if (currentView === "slides") root.innerHTML = renderSlides();
@@ -364,7 +388,8 @@
           <p>Trọn bộ <strong>320 câu trắc nghiệm</strong> (8 phần × 40 câu) kèm đáp án chuẩn kiểm chứng bằng g++ 13 &amp; clang 18, <strong>gợi ý câu trả lời 3 mức trích dẫn trực tiếp Slide <code>llethi</code></strong>, hướng tư duy từng bước và cảnh báo bẫy.</p>
           <div class="hero-actions">
             <button type="button" class="hero-btn-main" id="btnStartMock">⚡ Làm đề thi thử HUST (40 câu / 75p)</button>
-            <button type="button" class="hero-btn-ghost" data-goto-view="slides">📘 Xem tóm tắt Slide llethi</button>
+            <button type="button" class="hero-btn-ghost" data-goto-view="roadmap">🗺️ Lộ trình học cá nhân</button>
+            <button type="button" class="hero-btn-ghost" data-goto-view="slides">📘 Slide llethi</button>
             <button type="button" class="hero-btn-ghost" data-goto-view="bank">🔍 Tra cứu 320 câu</button>
           </div>
         </div>
@@ -567,6 +592,8 @@
     const slideId = guessSlideId(q);
     const resolved = SLIDE_HINTS ? SLIDE_HINTS.resolveSlideCitations(q) : { citations: [] };
     const firstCit = resolved.citations[0];
+    const fmt = (t) => (EXPLAIN ? EXPLAIN.formatRichText(t) : esc(t));
+
     let bannerClass = "is-neutral";
     let bannerText = `Đáp án đúng: ${q.answer}. ${esc(q.options[q.answer])}`;
     if (chosen) {
@@ -579,46 +606,199 @@
       }
     }
 
+    const steps = exp.steps || [];
+    const st = getExpState(q.id, steps.length);
+    const useStepper = steps.length > 1 && !st.showAll;
+    const curStepIdx = st.step;
+    const curStepText = steps[curStepIdx] || "";
+    const curClauses = EXPLAIN ? EXPLAIN.splitStepClauses(curStepText) : [{ role: "action", text: curStepText }];
+    const curChips = EXPLAIN ? EXPLAIN.extractStepChips(curStepText) : [];
+    const curLines = (EXPLAIN && q.code) ? EXPLAIN.matchStepCodeLines(q.code, curStepText, curStepIdx, steps.length) : [];
+
+    const concepts = EXPLAIN ? EXPLAIN.getPlainConcepts(q) : [];
+    const wrongNote = (EXPLAIN && chosen && !isCorrect) ? EXPLAIN.getWrongChoiceFeedback(q, chosen) : null;
+
+    const stepperHtml = steps.length === 0 ? "" : `
+      <div class="trace-box">
+        <div class="trace-head">
+          <div class="exp-section-title" style="margin:0;">
+            🔍 Chạy từng bước trực quan (${steps.length} bước)
+          </div>
+          ${steps.length > 1 ? `
+            <div class="trace-mode-switch" role="group" aria-label="Chế độ xem từng bước">
+              <button type="button" class="trace-mode-btn ${!st.showAll ? "active" : ""}" data-trace-mode="step" data-trace-qid="${q.id}">▶ Từng bước</button>
+              <button type="button" class="trace-mode-btn ${st.showAll ? "active" : ""}" data-trace-mode="all" data-trace-qid="${q.id}">☰ Xem tất cả</button>
+            </div>
+          ` : ""}
+        </div>
+
+        ${useStepper ? `
+          <div class="trace-pills">
+            ${steps.map((_, idx) => {
+              const cls = idx === curStepIdx ? "active" : (idx < curStepIdx ? "done" : "");
+              return `<button type="button" class="trace-pill ${cls}" data-trace-step="${idx}" data-trace-qid="${q.id}">${idx < curStepIdx ? "✓ " : ""}Bước ${idx + 1}</button>`;
+            }).join("")}
+          </div>
+
+          <div class="trace-stage">
+            <div class="trace-stage-kicker">
+              <span>⚡ Đang xem: Bước ${curStepIdx + 1} / ${steps.length}</span>
+              ${curLines.length > 0 ? `<span class="trace-line-hint">📍 Dòng ${curLines.join(", ")} trong đoạn code phía trên</span>` : ""}
+            </div>
+
+            <div class="trace-clauses">
+              ${curClauses.map((cl, idx) => `
+                <div class="trace-clause ${cl.role === "result" && curClauses.length > 1 ? "is-result" : ""}">
+                  ${curClauses.length > 1 ? `<span style="font-size:0.75rem;font-weight:800;text-transform:uppercase;color:${cl.role === "result" ? "var(--success)" : "var(--text-muted)"};margin-right:0.4rem;">${idx === 0 ? "Xét:" : (cl.role === "result" ? "⇒ Kết quả:" : "⇒ Tiếp:")}</span>` : ""}
+                  ${fmt(cl.text)}
+                </div>
+              `).join("")}
+            </div>
+
+            ${curChips.length > 0 ? `
+              <div class="trace-chips">
+                <span style="font-size:0.75rem;font-weight:700;color:var(--text-muted);">Giá trị ở bước này:</span>
+                ${curChips.map((c) => `
+                  <span class="trace-chip ${c.kind === "out" ? "is-out" : ""}">
+                    <span class="trace-chip-lbl">${esc(c.label)}:</span>
+                    <span>${esc(c.val)}</span>
+                  </span>
+                `).join("")}
+              </div>
+            ` : ""}
+          </div>
+
+          ${curStepIdx > 0 ? `
+            <div class="trace-trail">
+              <div style="font-weight:700;font-size:0.74rem;color:var(--text-secondary);">Các bước đã đi qua:</div>
+              ${steps.slice(0, curStepIdx).map((prevTxt, pIdx) => `
+                <div class="trace-trail-row">
+                  <span class="trace-trail-num">✓ B${pIdx + 1}:</span>
+                  <span>${fmt(prevTxt)}</span>
+                </div>
+              `).join("")}
+            </div>
+          ` : ""}
+
+          <div class="trace-nav">
+            <button type="button" class="btn btn-sm" data-trace-delta="-1" data-trace-qid="${q.id}" ${curStepIdx === 0 ? "disabled" : ""}>← Bước trước</button>
+            <span style="font-size:0.78rem;color:var(--text-muted);font-weight:600;">
+              ${curStepIdx === steps.length - 1
+                ? `✅ Đã tới kết luận cuối → Đáp án <strong>${q.answer}</strong>`
+                : `Bấm <strong>Bước tiếp</strong> (hoặc phím <kbd>]</kbd>) để lần vết tiếp`}
+            </span>
+            <button type="button" class="btn btn-sm ${curStepIdx < steps.length - 1 ? "btn-indigo" : ""}" data-trace-delta="1" data-trace-qid="${q.id}" ${curStepIdx >= steps.length - 1 ? "disabled" : ""}>Bước tiếp →</button>
+          </div>
+        ` : `
+          <div class="trace-all-list">
+            ${steps.map((s, idx) => `
+              <div class="trace-all-item">
+                <span class="trace-all-num">${idx + 1}</span>
+                <div style="flex:1;">${fmt(s)}</div>
+              </div>
+            `).join("")}
+          </div>
+        `}
+      </div>
+    `;
+
     return `
       <div class="exp-box">
         ${showBanner ? `
           <div class="exp-banner ${bannerClass}">
             <span>${bannerText}</span>
             <button type="button" class="pill pill-slide" data-open-slide="${firstCit ? firstCit.slideId : slideId}" ${firstCit ? `data-cit-id="${firstCit.id}" data-pdf-page="${firstCit.pdfPage || ""}"` : ""}>
-              📘 ${firstCit ? `Xem Slide ${firstCit.slideId} (tr. ${firstCit.pdfPage})` : `Xem Slide ${slideId}`}
+              📘 ${firstCit ? `Slide ${firstCit.slideId} (tr. ${firstCit.pdfPage})` : `Slide ${slideId}`}
             </button>
           </div>
         ` : ""}
         <div class="exp-content">
-          <div>
-            <div class="exp-section-title">💡 Hướng tư duy &amp; Bản chất</div>
-            <div>${esc(exp.summary)}</div>
+          ${wrongNote ? `
+            <div class="exp-wrong-note">
+              <strong>🤔 Vì sao đáp án bạn chọn chưa đúng?</strong> ${fmt(wrongNote)}
+            </div>
+          ` : ""}
+
+          <div class="exp-core-card">
+            <div class="exp-section-title" style="margin:0;">💡 Nói dễ hiểu (Logic cốt lõi)</div>
+            <div class="exp-core-summary">${fmt(exp.summary)}</div>
+            ${(concepts.length > 0 || exp.term) ? `
+              <div class="exp-glossary-list">
+                ${exp.term ? `
+                  <div class="exp-glossary-item">
+                    <strong>📖 ${esc(exp.term.name)}:</strong> ${fmt(exp.term.desc)}
+                  </div>
+                ` : ""}
+                ${concepts.filter((c) => !exp.term || !exp.term.name.toLowerCase().includes(c.term.toLowerCase().slice(0, 6))).slice(0, exp.term ? 1 : 2).map((c) => `
+                  <div class="exp-glossary-item">
+                    <strong>🧩 Hiểu nhanh – ${esc(c.term)}:</strong> ${fmt(c.simple)}
+                  </div>
+                `).join("")}
+              </div>
+            ` : ""}
           </div>
-          <div>
-            <div class="exp-section-title">🔎 Lần vết chi tiết từng bước</div>
-            <ol class="exp-steps">
-              ${exp.steps.map((s) => `<li>${esc(s)}</li>`).join("")}
-            </ol>
-          </div>
+
+          ${stepperHtml}
+
+          ${(exp.trace && exp.trace.headers && exp.trace.rows && exp.trace.rows.length) ? `
+            <div class="exp-trace-wrap">
+              <div class="exp-section-title" style="margin:0 0 0.3rem;">📋 ${esc(exp.trace.title || "Bảng diễn biến từng bước")}</div>
+              <table class="exp-trace-table">
+                <thead>
+                  <tr>${exp.trace.headers.map((h) => `<th>${fmt(h)}</th>`).join("")}</tr>
+                </thead>
+                <tbody>
+                  ${exp.trace.rows.map((row) => `<tr>${row.map((cell) => `<td>${fmt(cell)}</td>`).join("")}</tr>`).join("")}
+                </tbody>
+              </table>
+            </div>
+          ` : ""}
+
+          ${(() => {
+            const wrongLetters = ["A", "B", "C", "D"].filter((k) => k !== q.answer && exp.distractors && exp.distractors[k]);
+            if (!wrongLetters.length) return "";
+            return `
+              <div class="exp-distractors">
+                <div class="exp-section-title" style="color:var(--danger);margin:0 0 0.35rem;">❌ Vì sao các đáp án bẫy còn lại sai?</div>
+                <ul class="exp-distractors-list">
+                  ${wrongLetters.map((k) => `
+                    <li>
+                      <span class="dist-key">${k}</span>
+                      <div><strong><code>${esc(q.options[k])}</code>:</strong> ${fmt(exp.distractors[k])}</div>
+                    </li>
+                  `).join("")}
+                </ul>
+              </div>
+            `;
+          })()}
+
+          ${exp.note ? `
+            <div class="exp-note">
+              <strong>📝 Lưu ý thêm:</strong> ${fmt(exp.note)}
+            </div>
+          ` : ""}
+
           ${exp.trap ? `
-            <div class="exp-trap">
-              <strong>⚠️ Bẫy thường gặp:</strong> ${esc(exp.trap)}
-            </div>
+            <details class="exp-fold" open>
+              <summary>⚠️ Bẫy thường gặp cần tránh</summary>
+              <div class="exp-fold-body">
+                <div class="exp-trap" style="margin:0;">${fmt(exp.trap)}</div>
+              </div>
+            </details>
           ` : ""}
-          ${exp.term ? `
-            <div class="exp-term">
-              <strong>📖 Thuật ngữ – ${esc(exp.term.name)}:</strong> ${esc(exp.term.desc)}
-            </div>
-          ` : ""}
+
           ${resolved.citations.length > 0 ? `
-            <div>
-              <div class="exp-section-title">📚 Trích dẫn kiến thức từ Slide bài giảng (llethi)</div>
-              ${renderSlideCitationCards(q, { compact: true })}
-            </div>
+            <details class="exp-fold">
+              <summary>📚 Trích dẫn Slide bài giảng llethi (${resolved.citations.length} trích dẫn · mở PDF đúng trang)</summary>
+              <div class="exp-fold-body">
+                ${renderSlideCitationCards(q, { compact: true })}
+              </div>
+            </details>
           ` : ""}
+
           <div class="exp-footer">
             <span>${exp.source ? `📌 Nguồn: ${esc(exp.source)}` : `📌 Bộ đề luyện ET2031 – Phần ${META.parts[q.part - 1].roman}`}</span>
-            <span>🎓 Tham chiếu gốc: <button type="button" class="pill pill-slide" data-open-slide="${firstCit ? firstCit.slideId : slideId}" ${firstCit ? `data-cit-id="${firstCit.id}" data-pdf-page="${firstCit.pdfPage || ""}"` : ""}>${esc(exp.slideRef || ("Slide " + slideId))}</button></span>
+            <span>🎓 Tham chiếu: <button type="button" class="pill pill-slide" data-open-slide="${firstCit ? firstCit.slideId : slideId}" ${firstCit ? `data-cit-id="${firstCit.id}" data-pdf-page="${firstCit.pdfPage || ""}"` : ""}>${esc(exp.slideRef || ("Slide " + slideId))}</button></span>
           </div>
         </div>
       </div>
@@ -783,7 +963,18 @@
 
             <p class="q-prompt">${esc(q.prompt)}</p>
 
-            ${q.code ? window.CppHighlight.renderCodeBlock(q.code, "C / C++ · g++ 17 / C11") : ""}
+            ${(() => {
+              if (!q.code) return "";
+              let hlOpts = {};
+              if (showResult && EXPLAIN && q.explanation && q.explanation.steps && q.explanation.steps.length > 1) {
+                const est = getExpState(q.id, q.explanation.steps.length);
+                if (!est.showAll) {
+                  const lines = EXPLAIN.matchStepCodeLines(q.code, q.explanation.steps[est.step], est.step, q.explanation.steps.length);
+                  if (lines.length > 0) hlOpts = { highlightLines: lines, stepLabel: `Bước ${est.step + 1}` };
+                }
+              }
+              return window.CppHighlight.renderCodeBlock(q.code, "C / C++ · g++ 17 / C11", hlOpts);
+            })()}
 
             <div class="options-list ${singleCol ? "single-col" : ""}">
               ${optionsHtml}
@@ -921,7 +1112,18 @@
                   </div>
                 </div>
                 <p class="q-prompt" style="font-size:0.96rem;margin-bottom:0.75rem;">${esc(q.prompt)}</p>
-                ${q.code ? window.CppHighlight.renderCodeBlock(q.code, "C / C++") : ""}
+                ${(() => {
+                  if (!q.code) return "";
+                  let hlOpts = {};
+                  if (isOpen && EXPLAIN && q.explanation && q.explanation.steps && q.explanation.steps.length > 1) {
+                    const est = getExpState(q.id, q.explanation.steps.length);
+                    if (!est.showAll) {
+                      const lines = EXPLAIN.matchStepCodeLines(q.code, q.explanation.steps[est.step], est.step, q.explanation.steps.length);
+                      if (lines.length > 0) hlOpts = { highlightLines: lines, stepLabel: `Bước ${est.step + 1}` };
+                    }
+                  }
+                  return window.CppHighlight.renderCodeBlock(q.code, "C / C++", hlOpts);
+                })()}
                 <div class="options-list" style="margin-bottom:0.5rem;">
                   ${["A", "B", "C", "D"].map((k) => {
                     const cls = isOpen && k === q.answer ? "opt-btn correct" : "opt-btn";
@@ -1015,6 +1217,275 @@
     `;
   }
 
+  function renderRoadmap() {
+    if (!ROADMAP) return `<div class="card empty-state">Không tải được dữ liệu lộ trình học.</div>`;
+
+    const cfg = store.roadmapConfig;
+    const goal = ROADMAP.getGoal(cfg.goal);
+    const schedule = ROADMAP.buildSchedule(cfg.mode, cfg.examDate);
+    const st = getStats();
+
+    // Compute progress for all 18 modules
+    const progMap = new Map();
+    let doneCount = 0;
+    let nextMod = null;
+    for (const mod of ROADMAP.MODULES) {
+      const p = ROADMAP.getModuleProgress(mod, QUESTIONS, META, store, cfg.goal);
+      progMap.set(mod.id, p);
+      if (p.done) doneCount++;
+      else if (!nextMod) nextMod = mod;
+    }
+
+    const totalMods = ROADMAP.MODULES.length;
+    const overallPct = Math.round((doneCount / totalMods) * 100);
+    const remainingQs = Math.max(0, st.total - st.correct);
+    const dailyRec = Math.max(1, Math.ceil(remainingQs / Math.max(1, schedule.daysLeft)));
+    const bestExam = store.examHistory.reduce((best, h) => {
+      const ratio = h.total ? h.score / h.total : 0;
+      return ratio > best.ratio ? { ratio, score: h.score, total: h.total } : best;
+    }, { ratio: 0, score: 0, total: 40 });
+
+    // Detect weak parts (accuracy < 65% with at least 3 answered questions)
+    const weakParts = META.parts
+      .map((part) => {
+        const ps = getPartStats(part.id);
+        const acc = ps.answered >= 3 ? Math.round((ps.correct / ps.answered) * 100) : null;
+        return { part, ps, acc };
+      })
+      .filter((x) => x.acc !== null && x.acc < 65)
+      .sort((a, b) => a.acc - b.acc);
+
+    const nextModProg = nextMod ? progMap.get(nextMod.id) : null;
+
+    const nextCardHtml = nextMod ? `
+      <section class="card rm-next-card">
+        <div style="flex:1;min-width:260px;">
+          <span class="rm-next-kicker">🎯 CHẶNG TIẾP THEO GỢI Ý CHO BẠN · ${nextMod.id}</span>
+          <h3>${esc(nextMod.title)}</h3>
+          <p>${esc(nextMod.checklist)}</p>
+          <div class="rm-mod-meta">
+            <span class="pill">⏱ ~${nextMod.estMin} phút</span>
+            ${nextMod.type === "slice" ? `<span class="pill">Phần ${META.parts[nextMod.part - 1].roman} · Câu ${nextMod.range[0]}–${nextMod.range[1]} (${nextModProg.correct}/${nextModProg.total} đúng)</span>` : ""}
+            ${nextMod.slides.map((sl) => `
+              <button type="button" class="pill pill-slide" data-open-slide="${sl.id}" data-pdf-page="${sl.pdfPage || ""}">
+                📘 ${esc(sl.label)}
+              </button>
+            `).join("")}
+          </div>
+        </div>
+        <div class="rm-next-actions">
+          ${nextMod.type === "mock_exam" ? `
+            <button type="button" class="btn btn-primary" data-rm-mock="1">⚡ Làm đề thi thử 40 câu / 75p</button>
+            <button type="button" class="btn btn-sm" data-rm-practice="${nextMod.id}">⭐ Luyện 88 câu khó (★)</button>
+          ` : `
+            <button type="button" class="btn btn-primary" data-rm-practice="${nextMod.id}" data-rm-only-todo="${nextModProg.correct > 0 && nextModProg.remaining > 0 ? "1" : "0"}">
+              ${nextModProg.correct > 0 && nextModProg.remaining > 0
+                ? `▶ Học tiếp (${nextModProg.remaining} câu còn lại)`
+                : `▶ Bắt đầu học chặng ${nextMod.id}`}
+            </button>
+            ${nextModProg.correct > 0 ? `
+              <button type="button" class="btn btn-sm" data-rm-practice="${nextMod.id}" data-rm-only-todo="0">↺ Làm lại đủ chặng này</button>
+            ` : ""}
+          `}
+        </div>
+      </section>
+    ` : `
+      <section class="card rm-next-card" style="border-color:var(--success-border);background:var(--success-soft);">
+        <div>
+          <span class="rm-next-kicker" style="color:var(--success);">🏆 CHÚC MỪNG! BẠN ĐÃ HOÀN THÀNH TOÀN BỘ 18/18 CHẶNG LỘ TRÌNH</span>
+          <h3>Bạn đã sẵn sàng chinh phục điểm cao môn ET2031!</h3>
+          <p>Hãy giữ phong độ bằng cách làm thêm 1–2 đề thi thử tổng hợp 40 câu / 75 phút để quen áp lực thời gian thi thật.</p>
+        </div>
+        <div class="rm-next-actions">
+          <button type="button" class="btn btn-primary" data-rm-mock="1">⚡ Thi thử tổng hợp 40 câu / 75p</button>
+        </div>
+      </section>
+    `;
+
+    const weakHtml = weakParts.length > 0 ? `
+      <div class="rm-weak-banner">
+        <div>
+          <strong>⚠️ Chuyên đề cần ưu tiên vá lỗ hổng:</strong>
+          ${weakParts.slice(0, 3).map((w) => `Phần ${w.part.roman} (${esc(w.part.shortTitle)}: ${w.acc}%)`).join(" · ")}
+        </div>
+        <button type="button" class="btn btn-sm btn-soft-primary" data-practice-part="${weakParts[0].part.id}">
+          🔧 Ôn ngay Phần ${weakParts[0].part.roman}
+        </button>
+      </div>
+    ` : "";
+
+    const timelineHtml = schedule.buckets.map((bucket) => {
+      const visibleMods = roadmapHideDone
+        ? bucket.modules.filter((m) => !progMap.get(m.id).done)
+        : bucket.modules;
+      if (visibleMods.length === 0) return "";
+
+      const bucketDoneCount = bucket.modules.filter((m) => progMap.get(m.id).done).length;
+      const bucketAllDone = bucketDoneCount === bucket.modules.length;
+
+      return `
+        <section class="rm-bucket ${bucket.isToday ? "is-today" : ""} ${bucketAllDone ? "is-done" : ""}">
+          <div class="rm-bucket-head">
+            <div class="rm-bucket-title">
+              <h3>${esc(bucket.label)}</h3>
+              <span class="rm-bucket-sub">${esc(bucket.sub)}</span>
+            </div>
+            <span class="pill ${bucketAllDone ? "pill-success" : ""}">${bucketDoneCount}/${bucket.modules.length} chặng xong</span>
+          </div>
+
+          <div class="rm-module-list">
+            ${visibleMods.map((mod) => {
+              const p = progMap.get(mod.id);
+              const isNext = nextMod && nextMod.id === mod.id;
+              const phase = ROADMAP.PHASES.find((ph) => ph.id === mod.phase);
+
+              let progressLabel = "";
+              if (mod.type === "slice") {
+                progressLabel = `${p.correct}/${p.total} câu đúng (${p.pct}%)`;
+              } else if (mod.type === "review_patterns") {
+                progressLabel = `Dạng tủ: ${p.correct}/${p.total} đúng · Câu sai hiện tại: ${p.wrong}`;
+              } else {
+                progressLabel = p.examCount > 0
+                  ? `Đã thi ${p.examCount} đề · Cao nhất: ${p.correct}/40 (${p.pct}%)`
+                  : `Câu khó ★: ${p.hardCorrect}/${p.hardTotal} · Chưa thi thử`;
+              }
+
+              return `
+                <article class="card rm-mod-card ${p.done ? "is-done" : ""} ${isNext ? "is-next" : ""}">
+                  <div class="rm-mod-top">
+                    <div class="rm-mod-left">
+                      <input type="checkbox" class="roadmap-check" data-rm-check="${mod.id}" ${p.done ? "checked" : ""} title="Đánh dấu hoàn thành chặng ${mod.id}" />
+                      <div style="flex:1;">
+                        <div class="rm-mod-meta">
+                          <span class="part-roman" style="margin:0;">${mod.id}</span>
+                          ${mod.type === "slice" ? `<span class="pill">Phần ${META.parts[mod.part - 1].roman} · Câu ${mod.range[0]}–${mod.range[1]}</span>` : `<span class="pill">${esc(phase ? phase.weight : "Tổng ôn")}</span>`}
+                          <span class="pill">⏱ ~${mod.estMin}p</span>
+                          ${isNext ? `<span class="pill" style="background:var(--indigo);color:#fff;border-color:var(--indigo);">★ Tiếp theo</span>` : ""}
+                          ${p.done ? `<span class="pill pill-success">${p.autoDone ? "✓ Tự động đạt chuẩn" : "✓ Đã đánh dấu xong"}</span>` : ""}
+                        </div>
+                        <h4 class="rm-mod-title">${esc(mod.title)}</h4>
+                        <p class="rm-mod-desc">${esc(mod.checklist)}</p>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div class="rm-mod-meta">
+                    <span style="font-size:0.76rem;font-weight:700;color:var(--text-muted);">Đọc trước:</span>
+                    ${mod.slides.map((sl) => `
+                      <button type="button" class="pill pill-slide" data-open-slide="${sl.id}" data-pdf-page="${sl.pdfPage || ""}">
+                        📘 ${esc(sl.label)}
+                      </button>
+                    `).join("")}
+                  </div>
+
+                  <div class="rm-mod-bottom">
+                    <div class="rm-mod-progress">
+                      <div class="progress-track"><div class="progress-fill" style="width:${Math.min(100, p.pct)}%;${p.done ? "background:var(--success);" : ""}"></div></div>
+                      <span>${progressLabel}</span>
+                    </div>
+                    <div class="rm-mod-actions">
+                      ${mod.type === "slice" ? `
+                        <button type="button" class="btn btn-sm btn-primary" data-rm-practice="${mod.id}" data-rm-only-todo="0">
+                          ▶ Luyện ${p.total} câu
+                        </button>
+                        ${p.correct > 0 && p.remaining > 0 ? `
+                          <button type="button" class="btn btn-sm btn-soft-indigo" data-rm-practice="${mod.id}" data-rm-only-todo="1">
+                            🎯 Chỉ làm ${p.remaining} câu chưa đúng
+                          </button>
+                        ` : ""}
+                      ` : mod.type === "review_patterns" ? `
+                        <button type="button" class="btn btn-sm btn-primary" data-rm-practice="${mod.id}" data-rm-only-todo="0">
+                          🔥 Luyện 7 dạng tủ &amp; câu sai
+                        </button>
+                        <button type="button" class="btn btn-sm" data-rm-wrong="1">
+                          🔁 Chỉ ôn ${st.wrong} câu sai
+                        </button>
+                      ` : `
+                        <button type="button" class="btn btn-sm btn-primary" data-rm-mock="1">
+                          ⚡ Thi thử HUST (40 câu / 75p)
+                        </button>
+                        <button type="button" class="btn btn-sm btn-soft-indigo" data-rm-practice="${mod.id}" data-rm-only-todo="0">
+                          ⭐ Luyện 88 câu khó (★)
+                        </button>
+                      `}
+                    </div>
+                  </div>
+                </article>
+              `;
+            }).join("")}
+          </div>
+        </section>
+      `;
+    }).join("");
+
+    return `
+      <div class="sec-head">
+        <div>
+          <h2>🗺️ Lộ trình học ET2031 tương tác (18 chặng · Trọn bộ 320 câu)</h2>
+          <p>Chia nhỏ 320 câu thành từng buổi học ngắn kèm Slide <code>llethi</code> đọc trước — tự động cập nhật tiến độ ngay khi bạn luyện tập.</p>
+        </div>
+        <button type="button" class="btn btn-sm ${roadmapHideDone ? "btn-soft-indigo" : ""}" id="rmToggleHideDone">
+          ${roadmapHideDone ? "👁 Đang ẩn chặng đã xong (Hiện tất cả)" : "🔎 Chỉ hiện chặng chưa xong"}
+        </button>
+      </div>
+
+      <section class="card rm-config-card">
+        <div class="rm-mode-grid">
+          ${ROADMAP.MODES.map((m) => `
+            <button type="button" class="rm-mode-btn ${cfg.mode === m.id ? "active" : ""}" data-rm-mode="${m.id}">
+              <span class="rm-mode-title">${esc(m.label)}</span>
+              <span class="rm-mode-pace">${esc(m.pace)}</span>
+            </button>
+          `).join("")}
+        </div>
+
+        <div class="rm-subcontrols">
+          <div class="rm-goal-group">
+            <span style="font-size:0.82rem;font-weight:700;color:var(--text-secondary);">Mục tiêu đạt chuẩn mỗi chặng:</span>
+            ${ROADMAP.GOALS.map((g) => `
+              <button type="button" class="rm-goal-btn ${cfg.goal === g.id ? "active" : ""}" data-rm-goal="${g.id}" title="${esc(g.desc)}">
+                ${esc(g.label)}
+              </button>
+            `).join("")}
+          </div>
+
+          ${cfg.mode === "custom" ? `
+            <label class="rm-date-picker">
+              <span>📅 Ngày thi của bạn:</span>
+              <input type="date" id="rmExamDate" class="input" style="min-width:160px;padding:0.35rem 0.65rem;" value="${esc(cfg.examDate || ROADMAP.getDefaultExamDateISO())}" />
+            </label>
+          ` : `<span style="font-size:0.82rem;color:var(--text-muted);">${esc(schedule.mode.desc)}</span>`}
+        </div>
+      </section>
+
+      <section class="rm-kpi-grid">
+        <div class="card rm-kpi">
+          <span class="rm-kpi-val">${doneCount}/${totalMods} <span style="font-size:0.9rem;color:var(--primary)">(${overallPct}%)</span></span>
+          <span class="rm-kpi-lbl">Chặng lộ trình hoàn thành (mục tiêu ${goal.scoreTarget})</span>
+        </div>
+        <div class="card rm-kpi">
+          <span class="rm-kpi-val">${st.correct}/${st.total}</span>
+          <span class="rm-kpi-lbl">Câu đã làm đúng · còn ${remainingQs} câu cần chinh phục</span>
+        </div>
+        <div class="card rm-kpi">
+          <span class="rm-kpi-val">${dailyRec} câu/ngày</span>
+          <span class="rm-kpi-lbl">Nhịp độ khuyến nghị (${cfg.mode === "custom" ? `còn ${schedule.daysLeft} ngày tới ${schedule.examDateLabel}` : `khung ${schedule.daysLeft} ngày`})</span>
+        </div>
+        <div class="card rm-kpi">
+          <span class="rm-kpi-val">${store.examHistory.length ? `${bestExam.score}/${bestExam.total}` : "Chưa thi"}</span>
+          <span class="rm-kpi-lbl">Điểm thi thử cao nhất (${store.examHistory.length} lượt thi)</span>
+        </div>
+      </section>
+
+      ${nextCardHtml}
+      ${weakHtml}
+
+      <div class="rm-timeline">
+        ${timelineHtml || `<div class="card empty-state">🎉 Tất cả các chặng đã hoàn thành! Bấm "Hiện tất cả" để xem lại toàn bộ lộ trình.</div>`}
+      </div>
+    `;
+  }
+
   function renderAnalytics() {
     const totalReal = META.parts.reduce((acc, p) => acc + p.realFreq.total, 0);
 
@@ -1100,9 +1571,10 @@
 
       <div class="sec-head">
         <div>
-          <h2>🗓️ 3. Lộ trình ôn tập 5 tuần (Mục tiêu ≥ 32/40 mỗi phần)</h2>
-          <p>Đánh dấu các tuần đã hoàn thành (tự động lưu trên trình duyệt của bạn).</p>
+          <h2>🗓️ 3. Tóm tắt khung ôn tập 5 tuần</h2>
+          <p>Muốn chia lịch theo ngày (7 ngày · 14 ngày · 5 tuần · theo ngày thi) và tự động tính tiến độ 320 câu? Mở tab <strong>Lộ trình học</strong>.</p>
         </div>
+        <button type="button" class="btn btn-primary btn-sm" data-goto-view="roadmap">🗺️ Mở Lộ trình học tương tác →</button>
       </div>
 
       <section class="roadmap-list" style="margin-bottom:1.6rem;">
@@ -1161,7 +1633,14 @@
         <div class="slide-cit-rule"><strong>🎯 Quy tắc áp dụng:</strong> ${renderInlineCode(cit.rule)}</div>
         ${cit.code ? `<pre class="slide-cit-code">${esc(cit.code)}</pre>` : ""}
       </div>
-    ` : "";
+    ` : (pageNum ? `
+      <div class="modal-cit-banner" style="padding:0.7rem 1rem;">
+        <div class="modal-cit-banner-head">
+          <span class="modal-cit-kicker">📘 Điểm đọc trọng tâm · Slide ${slide.code} · Trang ${pageNum}</span>
+          <a class="btn btn-indigo btn-sm" href="${pageUrl}" target="_blank" rel="noopener">📄 Mở PDF đúng trang ${pageNum} ↗</a>
+        </div>
+      </div>
+    ` : "");
 
     document.getElementById("slideModalKicker").textContent = `SLIDE CHÍNH TRÊN LỚP · LLETHI · ${slide.code}${pageNum ? ` · TRANG ${pageNum}` : ""}`;
     document.getElementById("slideModalTitle").textContent = slide.title;
@@ -1260,6 +1739,70 @@
       bankState.diff = "all";
       bankState.status = "all";
       switchView("bank");
+      return;
+    }
+
+    // Roadmap interactions
+    const rmModeBtn = target.closest("[data-rm-mode]");
+    if (rmModeBtn) {
+      store.roadmapConfig.mode = rmModeBtn.dataset.rmMode;
+      if (store.roadmapConfig.mode === "custom" && !store.roadmapConfig.examDate && ROADMAP) {
+        store.roadmapConfig.examDate = ROADMAP.getDefaultExamDateISO();
+      }
+      saveStore();
+      render();
+      return;
+    }
+
+    const rmGoalBtn = target.closest("[data-rm-goal]");
+    if (rmGoalBtn) {
+      store.roadmapConfig.goal = rmGoalBtn.dataset.rmGoal;
+      saveStore();
+      render();
+      return;
+    }
+
+    if (target.closest("#rmToggleHideDone")) {
+      roadmapHideDone = !roadmapHideDone;
+      render();
+      return;
+    }
+
+    const rmPracBtn = target.closest("[data-rm-practice]");
+    if (rmPracBtn && ROADMAP) {
+      const mod = ROADMAP.getModuleById(rmPracBtn.dataset.rmPractice);
+      if (mod) {
+        let qs = ROADMAP.getModuleQuestions(mod, QUESTIONS, META, store.records);
+        const onlyTodo = rmPracBtn.dataset.rmOnlyTodo === "1";
+        if (onlyTodo) {
+          const todo = qs.filter((q) => !store.records[q.id] || !store.records[q.id].correct);
+          if (todo.length > 0) qs = todo;
+        }
+        startSession({
+          title: `Lộ trình ${mod.id}: ${mod.title}`,
+          mode: "practice",
+          questions: qs
+        });
+      }
+      return;
+    }
+
+    if (target.closest("[data-rm-mock]")) {
+      startHustMockExam();
+      return;
+    }
+
+    if (target.closest("[data-rm-wrong]")) {
+      const wrongQs = QUESTIONS.filter((q) => store.records[q.id] && !store.records[q.id].correct);
+      if (wrongQs.length === 0) {
+        showToast("Bạn chưa có câu làm sai nào! Tuyệt vời!");
+        return;
+      }
+      startSession({
+        title: `Ôn lại ${wrongQs.length} câu từng làm sai`,
+        mode: "practice",
+        questions: wrongQs
+      });
       return;
     }
 
@@ -1376,6 +1919,42 @@
     if (target.closest("#btnRevealExp, #btnRevealExpFromHint") && session) {
       const q = session.questions[session.index];
       session.revealed[q.id] = !session.revealed[q.id];
+      render();
+      return;
+    }
+
+    // Explanation step-by-step trace controls (works in both Workspace & Bank!)
+    const traceStepBtn = target.closest("[data-trace-step]");
+    if (traceStepBtn) {
+      const qId = traceStepBtn.dataset.traceQid;
+      const q = Q_MAP.get(qId);
+      const total = (q && q.explanation && q.explanation.steps) ? q.explanation.steps.length : 1;
+      const st = getExpState(qId, total);
+      st.step = Number(traceStepBtn.dataset.traceStep);
+      st.showAll = false;
+      render();
+      return;
+    }
+
+    const traceDeltaBtn = target.closest("[data-trace-delta]");
+    if (traceDeltaBtn) {
+      const qId = traceDeltaBtn.dataset.traceQid;
+      const q = Q_MAP.get(qId);
+      const total = (q && q.explanation && q.explanation.steps) ? q.explanation.steps.length : 1;
+      const st = getExpState(qId, total);
+      st.step = Math.max(0, Math.min(total - 1, st.step + Number(traceDeltaBtn.dataset.traceDelta)));
+      st.showAll = false;
+      render();
+      return;
+    }
+
+    const traceModeBtn = target.closest("[data-trace-mode]");
+    if (traceModeBtn) {
+      const qId = traceModeBtn.dataset.traceQid;
+      const q = Q_MAP.get(qId);
+      const total = (q && q.explanation && q.explanation.steps) ? q.explanation.steps.length : 1;
+      const st = getExpState(qId, total);
+      st.showAll = traceModeBtn.dataset.traceMode === "all";
       render();
       return;
     }
@@ -1497,6 +2076,22 @@
     if (e.target.id === "bankPart") { bankState.part = e.target.value; render(); }
     else if (e.target.id === "bankDiff") { bankState.diff = e.target.value; render(); }
     else if (e.target.id === "bankStatus") { bankState.status = e.target.value; render(); }
+    else if (e.target.id === "rmExamDate") {
+      store.roadmapConfig.examDate = e.target.value;
+      saveStore();
+      render();
+    }
+    else if (e.target.dataset.rmCheck) {
+      const modId = e.target.dataset.rmCheck;
+      const list = store.roadmapConfig.checkedModules;
+      if (e.target.checked) {
+        if (!list.includes(modId)) list.push(modId);
+      } else {
+        store.roadmapConfig.checkedModules = list.filter((id) => id !== modId);
+      }
+      saveStore();
+      render();
+    }
     else if (e.target.dataset.roadmapWeek) {
       const wk = Number(e.target.dataset.roadmapWeek);
       if (e.target.checked) {
@@ -1534,6 +2129,15 @@
     } else if (k === "f") {
       toggleBookmark(q.id);
       render();
+    } else if ((k === "[" || k === "]") && q.explanation && q.explanation.steps && q.explanation.steps.length > 1) {
+      const showRes = session.mode === "practice" ? (Boolean(session.answers[q.id]) || Boolean(session.revealed[q.id])) : session.submitted;
+      if (showRes) {
+        const total = q.explanation.steps.length;
+        const st = getExpState(q.id, total);
+        st.showAll = false;
+        st.step = Math.max(0, Math.min(total - 1, st.step + (k === "]" ? 1 : -1)));
+        render();
+      }
     } else if (k === "h" && session.mode === "practice") {
       if (!session.answers[q.id] && !session.revealed[q.id]) {
         const cur = session.hints[q.id] || 0;

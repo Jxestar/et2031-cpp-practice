@@ -1,0 +1,1082 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Tài liệu giấy Kiểm tra 30 phút – ET2031 (Slide llethi C1–C7)</title>
+  <style>
+    @page {
+      size: A4 portrait;
+      margin: 6.5mm 7mm 6.5mm 7mm;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      padding: 0;
+      font-family: "Segoe UI", Arial, Helvetica, sans-serif;
+      font-size: 8.1pt;
+      line-height: 1.32;
+      color: #111827;
+      background: #e5e7eb;
+    }
+
+    /* Screen toolbar (hidden when printing) */
+    .no-print {
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      background: #0f172a;
+      color: #f8fafc;
+      padding: 10px 18px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      font-size: 13px;
+      box-shadow: 0 2px 10px rgba(0,0,0,0.25);
+    }
+    .no-print button, .no-print a {
+      background: #dc2626;
+      color: #fff;
+      border: none;
+      padding: 7px 14px;
+      border-radius: 7px;
+      font-weight: 700;
+      font-size: 13px;
+      cursor: pointer;
+      text-decoration: none;
+    }
+    .no-print a.sec { background: #334155; }
+
+    /* A4 Sheet container */
+    .sheet {
+      width: 196mm;
+      min-height: 282mm;
+      max-height: 283mm;
+      overflow: hidden;
+      margin: 12px auto;
+      background: #ffffff;
+      padding: 2mm 2.5mm;
+      box-shadow: 0 4px 18px rgba(0,0,0,0.18);
+      display: flex;
+      flex-direction: column;
+      page-break-after: always;
+      break-after: page;
+    }
+    .sheet:last-of-type {
+      page-break-after: auto;
+      break-after: auto;
+    }
+
+    @media print {
+      body { background: #ffffff; }
+      .no-print { display: none !important; }
+      .sheet {
+        width: 100%;
+        min-height: 282mm;
+        max-height: 283mm;
+        margin: 0;
+        padding: 0;
+        box-shadow: none;
+      }
+    }
+
+    /* Sheet Header & Footer */
+    .sheet-header {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      border-bottom: 2px solid #991b1b;
+      padding-bottom: 2.5px;
+      margin-bottom: 5px;
+    }
+    .sheet-title {
+      font-size: 10.2pt;
+      font-weight: 800;
+      color: #991b1b;
+      letter-spacing: -0.01em;
+    }
+    .sheet-sub {
+      font-size: 7.4pt;
+      font-weight: 700;
+      color: #374151;
+    }
+
+    .sheet-body {
+      flex: 1;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 4.5mm;
+      align-content: start;
+    }
+    .sheet-body.col-wide {
+      grid-template-columns: 1.06fr 0.94fr;
+    }
+    .col {
+      display: flex;
+      flex-direction: column;
+      gap: 4.5px;
+    }
+
+    .sheet-footer {
+      margin-top: auto;
+      padding-top: 2px;
+      border-top: 1px solid #d1d5db;
+      display: flex;
+      justify-content: space-between;
+      font-size: 6.9pt;
+      color: #4b5563;
+    }
+
+    /* Boxes */
+    .box {
+      border: 1px solid #9ca3af;
+      border-radius: 4px;
+      overflow: hidden;
+      background: #ffffff;
+    }
+    .box-h {
+      background: #1f2937;
+      color: #ffffff;
+      font-weight: 700;
+      font-size: 7.9pt;
+      padding: 2px 6px;
+      letter-spacing: 0.01em;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .box-h.red { background: #991b1b; }
+    .box-h.light {
+      background: #f3f4f6;
+      color: #111827;
+      border-bottom: 1px solid #9ca3af;
+    }
+    .box-b {
+      padding: 3.5px 5.5px;
+    }
+
+    ul, ol {
+      margin: 0;
+      padding-left: 13px;
+    }
+    li { margin-bottom: 1.8px; }
+    li:last-child { margin-bottom: 0; }
+    p { margin: 0 0 2.5px; }
+    p:last-child { margin-bottom: 0; }
+
+    /* Tables */
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 7.45pt;
+      margin: 2px 0;
+    }
+    th, td {
+      border: 1px solid #cbd5e1;
+      padding: 1.8px 3.5px;
+      text-align: left;
+      vertical-align: top;
+    }
+    th {
+      background: #f1f5f9;
+      font-weight: 700;
+      color: #111827;
+    }
+    .tc { text-align: center; }
+
+    /* Code */
+    code {
+      font-family: "Cascadia Code", Consolas, "Courier New", monospace;
+      font-size: 7.4pt;
+      background: #f3f4f6;
+      padding: 0 2px;
+      border-radius: 2px;
+      color: #111827;
+    }
+    pre {
+      margin: 2.5px 0;
+      padding: 3.5px 5px;
+      background: #f8fafc;
+      border: 1px solid #cbd5e1;
+      border-left: 2.5px solid #475569;
+      border-radius: 2.5px;
+      font-family: "Cascadia Code", Consolas, "Courier New", monospace;
+      font-size: 7.15pt;
+      line-height: 1.28;
+      white-space: pre-wrap;
+      word-break: break-word;
+      color: #0f172a;
+    }
+
+    pre.compact {
+      font-size: 6.75pt;
+      line-height: 1.21;
+      padding: 2.5px 4.5px;
+      margin: 1.5px 0;
+    }
+    .trap {
+      margin-top: 2.5px;
+      padding: 2.5px 5px;
+      background: #fef2f2;
+      border: 1px solid #fca5a5;
+      border-left: 3px solid #991b1b;
+      border-radius: 2.5px;
+      font-size: 7.5pt;
+    }
+    .tip {
+      margin-top: 2.5px;
+      padding: 2.5px 5px;
+      background: #f8fafc;
+      border: 1px dashed #64748b;
+      border-radius: 2.5px;
+      font-size: 7.5pt;
+    }
+    .tag {
+      display: inline-block;
+      font-size: 6.7pt;
+      font-weight: 800;
+      padding: 0 3.5px;
+      border-radius: 2.5px;
+      background: #fee2e2;
+      color: #991b1b;
+      border: 1px solid #fca5a5;
+      margin-right: 2px;
+    }
+    .b { font-weight: 700; }
+    .red-txt { color: #991b1b; font-weight: 700; }
+    .small { font-size: 7.25pt; }
+  </style>
+</head>
+<body>
+
+  <div class="no-print">
+    <div><strong>📄 Tài liệu giấy Kiểm tra 30 phút – ET2031 (Slide llethi C1–C7)</strong> · 6 trang A4 (in 2 mặt = đúng 3 tờ giấy A4)</div>
+    <div style="display:flex;gap:8px;">
+      <button onclick="window.print()">🖨️ In / Lưu PDF (Ctrl + P)</button>
+      <a class="sec" href="index.html">← Về Web ôn luyện</a>
+    </div>
+  </div>
+
+  <!-- ========================================================= -->
+  <!-- TRANG 1: C1 + C2 (NỀN TẢNG, KIỂU DỮ LIỆU, ASCII, ƯU TIÊN, BITWISE) -->
+  <!-- ========================================================= -->
+  <section class="sheet">
+    <div class="sheet-header">
+      <div class="sheet-title">ET2031 – TÀI LIỆU GIẤY KIỂM TRA 30 PHÚT (SLIDE LLETHI C1–C7)</div>
+      <div class="sheet-sub">TRANG 1/6 · C1–C2: CƠ BẢN, KIỂU DỮ LIỆU, ASCII, ƯU TIÊN &amp; BITWISE</div>
+    </div>
+
+    <div class="sheet-body">
+      <div class="col">
+        <div class="box">
+          <div class="box-h">1. Slide C1 – Nền tảng, Biên dịch &amp; 3 Loại lỗi</div>
+          <div class="box-b">
+            <ul>
+              <li><span class="b">Nhị phân (C1 tr.4):</span> Chuỗi <code>01000001</code> có thể là ký tự <code>'A'</code>, số <code>65</code> hoặc mã lệnh – tùy kiểu dữ liệu/lệnh đọc.</li>
+              <li><span class="b">Biên dịch:</span> <code>.c/.cpp</code> → Compiler → <code>.obj/.o</code> → Linker (+ Thư viện) → <code>.exe</code>.</li>
+              <li><span class="b">3 loại lỗi (C1 tr.7):</span>
+                (1) <span class="b">Cú pháp / Biên dịch:</span> sai quy tắc (thiếu <code>;</code>, <code>a++</code>, sửa <code>const</code>, gọi hàm không <code>const</code> trên đối tượng <code>const</code>, truy cập <code>private</code>);
+                (2) <span class="b">Khi chạy (Runtime/UB):</span> dereference <code>NULL</code>/con trỏ rác, <code>double free</code>, tràn mảng, tràn stack, chia 0;
+                (3) <span class="b">Logic:</span> thuật toán sai (<code>if(a=0)</code>, đảo mảng <code>n</code> lần, dịch phải từ trái sang).</li>
+              <li><span class="b">Khác biệt C vs C++ hay thi:</span>
+                <code>sizeof('a')</code> = <b>1</b> (C++), <b>4</b> (C) ·
+                <code>struct P a;</code> bắt buộc trong C (C++ chỉ cần <code>P a;</code>) ·
+                <code>(a&gt;b?a:b)=10;</code> hợp lệ trong C++, lỗi trong C ·
+                C++ thêm: OOP, <code>template</code>, <code>bool</code>, <code>&amp;</code>, overload, <code>namespace</code>, <code>//</code>.</li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="box">
+          <div class="box-h">2. Slide C2 – Kiểu dữ liệu, sizeof &amp; Hằng số</div>
+          <div class="box-b">
+            <table>
+              <thead><tr><th>Kiểu</th><th class="tc">Byte (64b)</th><th>Vùng giá trị / Lưu ý thi</th></tr></thead>
+              <tbody>
+                <tr><td><code>char</code> (có dấu)</td><td class="tc">1</td><td><code>-128 .. 127</code> (<code>char c=200</code> → <code>-56</code>!)</td></tr>
+                <tr><td><code>unsigned char</code></td><td class="tc">1</td><td><code>0 .. 255</code> (<code>250+10</code> → <code>4</code>; <code>c&lt;256</code> lặp vô hạn)</td></tr>
+                <tr><td><code>short</code></td><td class="tc">2</td><td><code>-32768 .. 32767</code> (<code>32767+1</code> → <code>-32768</code>)</td></tr>
+                <tr><td><code>int</code> / <code>unsigned</code></td><td class="tc">4</td><td><code>±2.14×10⁹</code> / <code>0 .. 4.29×10⁹</code> (<code>3u-5u &gt; 0</code>!)</td></tr>
+                <tr><td><code>long</code> / <code>long long</code></td><td class="tc">8 (4 Win32)</td><td>Đề ET2031 (g++ 64-bit): <code>long = 8</code>, <code>long long = 8</code></td></tr>
+                <tr><td><code>float</code> / <code>double</code></td><td class="tc">4 / 8</td><td>IEEE-754: <code>0.1f != 0.1</code>; <code>0.1+0.2 != 0.3</code>; <code>0.5+0.25 == 0.75</code></td></tr>
+                <tr><td>Con trỏ <code>T*</code></td><td class="tc">8 (4 32b)</td><td>Mọi kiểu con trỏ (<code>char*</code>, <code>int*</code>, <code>void*</code>) đều cùng size</td></tr>
+              </tbody>
+            </table>
+            <ul>
+              <li><span class="b">Hằng số nguyên:</span> <code>010</code> = <b>8</b> (bát phân!), <code>0x10</code> = <b>16</b> (hex), <code>0b10</code> = <b>2</b> (nhị phân), <code>5u</code> (unsigned), <code>5L</code> (long), <code>3.0f</code> (float, 4B), <code>3.0</code> (double, 8B).</li>
+              <li><span class="b">Định danh:</span> chỉ gồm chữ, số, <code>_</code>; không bắt đầu bằng số; phân biệt HOA/thường; không trùng từ khóa.</li>
+              <li><span class="b">Ký tự thoát (chiếm ĐÚNG 1 byte):</span> <code>\n</code>, <code>\t</code>, <code>\\</code>, <code>\'</code>, <code>\"</code>, <code>\0</code> (giá trị 0). VD: <code>"C:\\new\table"</code> → <code>strlen = 11</code>, <code>sizeof = 12</code> (<code>\\</code> ăn dấu <code>\</code> nên không có <code>\n</code>!).</li>
+              <li><span class="b"><code>sizeof(expr)</code></span> tính lúc biên dịch, <b>KHÔNG chạy biểu thức</b>: <code>sizeof(i++)</code> không làm tăng <code>i</code>!</li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="box">
+          <div class="box-h">3. Bảng mã ASCII cốt lõi &amp; Ép kiểu số học</div>
+          <div class="box-b">
+            <table>
+              <thead><tr><th>Ký tự</th><th class="tc">ASCII</th><th>Ký tự</th><th class="tc">ASCII</th><th>Công thức đổi nhanh</th></tr></thead>
+              <tbody>
+                <tr><td><code>'\0'</code> (NULL)</td><td class="tc"><b>0</b></td><td><code>'0'..'9'</code></td><td class="tc"><b>48..57</b></td><td>Chữ số → số: <code>c - '0'</code></td></tr>
+                <tr><td><code>' '</code> (Space)</td><td class="tc"><b>32</b> (0x20)</td><td><code>'A'..'Z'</code></td><td class="tc"><b>65..90</b></td><td>Số → chữ số: <code>d + '0'</code> hay <code>d | 0x30</code></td></tr>
+                <tr><td><code>'_'</code></td><td class="tc">95 (0x5F)</td><td><code>'a'..'z'</code></td><td class="tc"><b>97..122</b></td><td>Đổi hoa↔thường: <code>c ^= 32</code></td></tr>
+              </tbody>
+            </table>
+            <ul>
+              <li><code>'A' | ' '</code> → <code>'a'</code> (bật bit 5); <code>'b' &amp; '_'</code> → <code>'B'</code> (tắt bit 5). Mọi chữ HOA <code>&lt;</code> chữ thường (<code>'Z'(90) &lt; 'a'(97)</code>).</li>
+              <li><span class="b">Nâng kiểu (Integral promotion):</span> <code>char/short</code> trong biểu thức tự nâng lên <code>int</code>! VD: <code>'A'+1</code> là <code>int 66</code> (in <code>66</code>, <code>sizeof=4</code>); <code>unsigned char c=0x81; c&lt;&lt;1</code> = <code>258</code>.</li>
+              <li><span class="b">Chia nguyên &amp; lấy dư:</span> <code>7/2 = 3</code> (kể cả gán vào <code>double</code>); ép số thực→nguyên cắt về 0 (<code>(int)-7.9 = -7</code>); <code>-10 % 3 = -1</code> (dấu theo số bị chia); <code>round(-7.5) = -8</code>.</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+
+      <div class="col">
+        <div class="box">
+          <div class="box-h red">4. BẢNG ĐỘ ƯU TIÊN TOÁN TỬ (CAO → THẤP) – HAY BẪY NHẤT</div>
+          <div class="box-b">
+            <table>
+              <thead><tr><th class="tc">Mức</th><th>Toán tử</th><th class="tc">Kết hợp</th><th>Ví dụ bẫy hay gặp</th></tr></thead>
+              <tbody>
+                <tr><td class="tc">1</td><td><code>::</code></td><td class="tc">L→R</td><td><code>::x</code> (toàn cục), <code>A::f()</code></td></tr>
+                <tr><td class="tc">2</td><td><code>() [] . -&gt;</code> hậu tố <code>++ --</code></td><td class="tc">L→R</td><td><code>p++-&gt;x</code> ≡ <code>(p++)-&gt;x</code>; <code>p-&gt;v++</code> ≡ <code>(p-&gt;v)++</code></td></tr>
+                <tr><td class="tc">3</td><td>Tiền tố <code>++ -- + - ! ~ * &amp; (type) sizeof new delete</code></td><td class="tc"><b>R→L</b></td><td><code>*p++</code> ≡ <code>*(p++)</code>; <code>++*p</code> ≡ <code>++(*p)</code>; <code>++p-&gt;v</code> ≡ <code>++(p-&gt;v)</code></td></tr>
+                <tr><td class="tc">4</td><td><code>* / %</code></td><td class="tc">L→R</td><td><code>10 % 3 * 2 = 2</code>; <code>a / b * 2.0</code> (chia nguyên trước)</td></tr>
+                <tr><td class="tc">5</td><td><code>+ -</code></td><td class="tc">L→R</td><td><span class="red-txt">CAO HƠN <code>&lt;&lt; &gt;&gt;</code>!</span> <code>1 &lt;&lt; 2 + 1 = 8</code></td></tr>
+                <tr><td class="tc">6</td><td><code>&lt;&lt; &gt;&gt;</code></td><td class="tc">L→R</td><td><span class="red-txt">CAO HƠN <code>&amp; ^ |</code>!</span> <code>x &amp; 0x0F &lt;&lt; 4</code> ≡ <code>x &amp; 0xF0</code></td></tr>
+                <tr><td class="tc">7</td><td><code>&lt; &lt;= &gt; &gt;=</code></td><td class="tc">L→R</td><td><code>a &lt; b &lt; c</code> ≡ <code>(a &lt; b) &lt; c</code></td></tr>
+                <tr><td class="tc">8</td><td><code>== !=</code></td><td class="tc">L→R</td><td><span class="red-txt">CAO HƠN <code>&amp; ^ |</code>!</span> <code>a &amp; b == 2</code> ≡ <code>a &amp; (b == 2)</code></td></tr>
+                <tr><td class="tc">9–11</td><td><code>&amp;</code> &gt; <code>^</code> &gt; <code>|</code></td><td class="tc">L→R</td><td><code>^</code> là XOR (<code>2^3=1</code>), KHÔNG phải lũy thừa!</td></tr>
+                <tr><td class="tc">12–13</td><td><code>&amp;&amp;</code> &gt; <code>||</code></td><td class="tc">L→R</td><td>Ngắn mạch (bỏ qua vế phải nếu đã rõ kết quả)</td></tr>
+                <tr><td class="tc">14</td><td><code>?:</code> (điều kiện)</td><td class="tc">R→L</td><td>Đưa 2 nhánh về 1 kiểu chung: <code>false?'A':66</code> → <code>int 66</code></td></tr>
+                <tr><td class="tc">15</td><td><code>= += -= *= /= &amp;= |= ^= &lt;&lt;= &gt;&gt;=</code></td><td class="tc">R→L</td><td><code>if (a = 0)</code> gán 0 → sai!</td></tr>
+                <tr><td class="tc">16</td><td><code>,</code> (toán tử phẩy)</td><td class="tc">L→R</td><td><code>(x++, x++, x*10)</code> lấy giá trị biểu thức CUỐI</td></tr>
+              </tbody>
+            </table>
+            <div class="trap"><span class="tag">BẪY COUT</span> <code>cout &lt;&lt; (1 &lt;&lt; 3) &lt;&lt; " " &lt;&lt; 1 &lt;&lt; 3;</code> in ra <b><code>8 13</code></b> (ngoài ngoặc <code>&lt;&lt;</code> là phép xuất!). <code>cout &lt;&lt; a &amp; b;</code> gây lỗi biên dịch vì hiểu là <code>(cout &lt;&lt; a) &amp; b</code>.</div>
+          </div>
+        </div>
+
+        <div class="box">
+          <div class="box-h">5. Toán tử Bitwise, Bù 2 &amp; Mẫu in nhị phân (Hay ra thi)</div>
+          <div class="box-b">
+            <table>
+              <thead><tr><th>Thao tác</th><th>Công thức</th><th>Ý nghĩa / Ví dụ</th></tr></thead>
+              <tbody>
+                <tr><td>Bật / Xóa / Đảo bit <code>k</code></td><td><code>r |= 1&lt;&lt;k</code> · <code>r &amp;= ~(1&lt;&lt;k)</code> · <code>r ^= 1&lt;&lt;k</code></td><td>Bit 0 là bit thấp nhất (LSB)</td></tr>
+                <tr><td>Lấy <code>k</code> bit từ vị trí <code>p</code></td><td><code>(x &gt;&gt; p) &amp; ((1 &lt;&lt; k) - 1)</code></td><td>3 bit: <code>&amp; 7</code>, 4 bit: <code>&amp; 0xF</code>, 5 bit: <code>&amp; 0x1F</code>, 6 bit: <code>&amp; 0x3F</code></td></tr>
+                <tr><td>Xóa / Lấy bit 1 thấp nhất</td><td><code>x &amp; (x - 1)</code> · <code>x &amp; -x</code></td><td>Đếm bit 1: <code>for(; x; x &amp;= x-1) c++;</code> · Lũy thừa 2: <code>(x&amp;(x-1))==0</code></td></tr>
+                <tr><td>Bù 2 &amp; Đảo bit <code>~</code></td><td><code>-x = (~x) + 1</code> → <code>~x = -x - 1</code></td><td><code>~5 = -6</code>; <code>-1 = 0xFFFFFFFF</code>; <code>-3</code> (8b) = <code>11111101</code></td></tr>
+                <tr><td>Dịch phải số âm</td><td>Số có dấu: dịch số học (giữ bit dấu)</td><td><code>-8 &gt;&gt; 1 = -4</code>; <code>-1 &gt;&gt; 1 = -1</code> (lặp vô hạn!); <code>(unsigned)(-8)&gt;&gt;28 = 15</code></td></tr>
+              </tbody>
+            </table>
+            <div class="trap"><span class="tag">BẪY ÂM</span> <code>-65 &gt;&gt; 3 = -9</code> (làm tròn xuống ⌊-8.125⌋) ≠ <code>-65 / 8 = -8</code> (về 0). <code>-7 &amp; 3 = 1</code> ≠ <code>-7 % 4 = -3</code>.</div>
+            <div class="trap"><span class="tag">BẪY XOR &amp; &amp;</span> Hoán đổi XOR <code>sw(a,a)</code> xóa <code>a = 0</code>! Toán tử <code>&amp;</code> KHÔNG ngắn mạch: <code>if(0 &amp; ++y)</code> vẫn tăng <code>y</code>!</div>
+<pre>// 2 MẪU IN BIT HAY RA ĐỀ HUST (chú ý chiều in!):
+// (1) Cao -> Thấp: 0x2C = 0010 1100 -> 6 bit: "o-oo--"
+void write_to_leds(int n, int reg) {
+  n = 1 &lt;&lt; (n - 1);
+  while (n) { cout &lt;&lt; (reg &amp; n ? 'o' : '-'); n &gt;&gt;= 1; }
+}
+// (2) Cao -> Thấp: while (len) cout &lt;&lt; (val &amp; (1 &lt;&lt; --len) ? '1' : '0');
+// (3) THẤP -> CAO (NGƯỢC!): 71 = 0100 0111 -> in "11100010"
+void WriteRev(int val, int len) {
+  while (len--) { cout &lt;&lt; (val &amp; 1 ? '1' : '0'); val &gt;&gt;= 1; }
+}</pre>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="sheet-footer">
+      <span>ET2031 – Kỹ thuật lập trình C/C++ (HUST · Trường Điện – Điện tử · Slide llethi)</span>
+      <span>Trang 1 / 6</span>
+    </div>
+  </section>
+
+  <!-- ========================================================= -->
+  <!-- TRANG 2: LUỒNG ĐIỀU KHIỂN + C4 (MẢNG 1D/2D & CON TRỎ) -->
+  <!-- ========================================================= -->
+  <section class="sheet">
+    <div class="sheet-header">
+      <div class="sheet-title">ET2031 – TÀI LIỆU GIẤY KIỂM TRA 30 PHÚT (SLIDE LLETHI C1–C7)</div>
+      <div class="sheet-sub">TRANG 2/6 · ĐIỀU KHIỂN &amp; SLIDE C4: MẢNG, CON TRỎ, THAM CHIẾU, CẤP PHÁT ĐỘNG</div>
+    </div>
+
+    <div class="sheet-body">
+      <div class="col">
+        <div class="box">
+          <div class="box-h">6. Luồng điều khiển, Vòng lặp &amp; Toán tử ++/--</div>
+          <div class="box-b">
+            <ul>
+              <li><span class="b"><code>switch</code> thiếu <code>break</code> (fall-through):</span> Nhảy tới nhãn khớp rồi chạy TUỘT xuống mọi <code>case</code>/<code>default</code> dưới cho tới khi gặp <code>break</code>. Nhãn <code>default</code> đặt ở ĐẦU vẫn rơi xuống <code>case</code> dưới nếu thiếu <code>break</code>!</li>
+              <li><span class="b">Dangling <code>else</code>:</span> <code>else</code> luôn ghép với <code>if</code> GẦN NHẤT chưa có <code>else</code> (bỏ qua thụt lề).</li>
+              <li><span class="b">Dấu <code>;</code> thừa:</span> <code>for(i=0; i&lt;4; i++); s += a[i-1];</code> → vòng lặp thân rỗng tăng <code>i=4</code>, dòng dưới chạy đúng 1 lần với <code>a[3]</code>!</li>
+              <li><span class="b">Phạm vi biến trong <code>for</code>:</span> <code>int a=100; for(int i=0, a=0; ...)</code> tạo biến <code>a</code> cục bộ MỚI che <code>a=100</code> bên ngoài!</li>
+              <li><span class="b"><code>while (i++ &lt; 5)</code>:</span> Lần cuối so <code>5 &lt; 5</code> sai nhưng <code>i++</code> VẪN chạy → kết thúc với <code>i = 6</code>, thân chạy 5 lần!</li>
+              <li><span class="b"><code>do { ... } while(cond);</code>:</span> Luôn chạy thân ít nhất 1 lần trước khi kiểm tra điều kiện.</li>
+              <li><span class="b"><code>break</code> vs <code>continue</code>:</span> <code>break</code> chỉ thoát vòng lặp TRONG CÙNG; <code>continue</code> bỏ phần còn lại của lượt hiện tại.</li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="box">
+          <div class="box-h">7. Slide C4 – Mảng 1 chiều &amp; 2 chiều (Bộ nhớ liên tiếp)</div>
+          <div class="box-b">
+            <ul>
+              <li><span class="b">Khởi tạo:</span> Có <code>{1, 2}</code> cho <code>int a[10]</code> → phần tử thiếu = <b>0</b>. Không có <code>{...}</code> trên mảng cục bộ → <b>rác</b>. Thừa phần tử → <b>lỗi biên dịch</b>.</li>
+              <li><span class="b">Mảng 2D có ngoặc vs không ngoặc:</span>
+                <code>a[3][3] = {1,2,3,4,5}</code> điền liên tiếp → <code>{1,2,3},{4,5,0},{0,0,0}</code>.
+                <code>b[3][3] = {{1,2},{3,4},{5}}</code> điền từng hàng → <code>{1,2,0},{3,4,0},{5,0,0}</code>.</li>
+              <li><span class="b">Bỏ trống chiều đầu:</span> <code>int m[][3] = {1..7};</code> → <code>ceil(7/3) = 3</code> hàng (cấm bỏ chiều cột!).</li>
+              <li><span class="b">Địa chỉ mảng 2D <code>T a[R][C]</code> (row-major):</span>
+                <code>&amp;a[i][j] = base + (i * C + j) * sizeof(T)</code>.
+                <span class="b">Truyền vào hàm:</span> <code>void f(int a[][3])</code> ≡ <code>int (*a)[3]</code> → <code>sizeof(a)=8</code>, <code>sizeof(a[0])=12</code>!</li>
+              <li><span class="b"><code>a[1] - a[0]</code></span> = <code>C</code> (số int); <code>&amp;a[1] - &amp;a[0]</code> = <code>1</code> (số hàng); <code>(char*)a[1] - (char*)a[0]</code> = <code>C*4</code> byte.</li>
+              <li><span class="b">So sánh mảng:</span> <code>a == b</code> so sánh ĐỊA CHỈ → luôn <code>0</code>! (So nội dung dùng vòng lặp / <code>memcmp</code>).</li>
+              <li><span class="b"><code>memset</code> &amp; <code>memcpy</code> tính theo BYTE:</span>
+                <code>memset(a, 1, sizeof(a))</code> đặt mỗi byte = <code>0x01</code> → <code>a[0] = 0x01010101 = 16843009</code>! (Chỉ an toàn với <code>0</code> và <code>-1</code>).
+                <code>memcpy(b, a, 5)</code> chỉ chép 5 byte (4B của <code>a[0]</code> + 1 byte thấp của <code>a[1]</code>!).</li>
+              <li><span class="b"><code>sort(a+1, a+4)</code>:</span> khoảng nửa mở <code>[first, last)</code> → chỉ sắp <code>a[1], a[2], a[3]</code>!</li>
+              <li><span class="b">Range-for:</span> <code>for(int x : a)</code> là bản sao (không sửa mảng); <code>for(int &amp;x : a)</code> sửa trực tiếp.</li>
+            </ul>
+            <div class="trap"><span class="tag">BẪY MẢNG</span>
+              Dịch phải <code>for(i=1;i&lt;5;i++) a[i]=a[i-1]</code> → toàn <code>a[0]</code> (phải duyệt ngược!).
+              Đảo mảng <code>for(i=0;i&lt;n;i++) swap(a[i],a[n-1-i])</code> → đảo 2 lần = không đổi (phải <code>i&lt;n/2</code>!).
+              Duyệt <code>i &lt; sizeof(a)</code> → tràn mảng vì <code>sizeof</code> là số BYTE (phải chia <code>sizeof(a[0])</code>).</div>
+          </div>
+        </div>
+
+        <div class="box">
+          <div class="box-h">8. Little-Endian (Kiến trúc x86 / x86-64)</div>
+          <div class="box-b">
+            <p><span class="b">Quy tắc:</span> Byte <b>THẤP NHẤT</b> (LSB) nằm ở địa chỉ <b>NHỎ NHẤT</b>.</p>
+<pre>int x = 0x00434241; // Trong RAM: [0]=0x41('A'), [1]=0x42('B'), [2]=0x43('C'), [3]=0x00
+cout &lt;&lt; (char*)&amp;x;  // In ra "ABC"!
+int n = 66; cout &lt;&lt; *(char*)&amp;n; // Byte đầu = 66 = 'B' -> In 'B'
+int a[] = {1, 2, 3, 4}; char *c = (char*)a;
+*(int*)(c + 8) == a[2] == 3;    // c[4] = byte đầu của a[1] = 2</pre>
+          </div>
+        </div>
+      </div>
+
+      <div class="col">
+        <div class="box">
+          <div class="box-h red">9. Slide C4 – Con trỏ vs Mảng vs Tham chiếu</div>
+          <div class="box-b">
+            <table>
+              <thead><tr><th>Tính chất</th><th>Mảng <code>int a[5]</code></th><th>Con trỏ <code>int *p</code></th><th>Tham chiếu <code>int &amp;r=x</code></th></tr></thead>
+              <tbody>
+                <tr><td>Đổi địa chỉ / gắn lại</td><td><b>KHÔNG</b> (<code>a++</code> lỗi!)</td><td>CÓ (<code>p++</code>, <code>p=&amp;y</code>)</td><td><b>KHÔNG</b> (<code>r=y</code> gán giá trị vào <code>x</code>!)</td></tr>
+                <tr><td><code>sizeof</code> (64-bit)</td><td><code>5 × 4 = 20</code></td><td><code>8</code> (địa chỉ)</td><td><code>4</code> (= <code>sizeof(x)</code>)</td></tr>
+                <tr><td><code>NULL</code> / khởi tạo</td><td>Không NULL</td><td>Có thể <code>nullptr</code></td><td>Bắt buộc khởi tạo ngay</td></tr>
+                <tr><td>Tương đương</td><td colspan="2"><code>a[i] ≡ *(a+i) ≡ *(i+a) ≡ i[a]</code> · Chỉ số âm <code>p[-2]</code> hợp lệ!</td><td><code>&amp;r == &amp;x</code> (bí danh)</td></tr>
+              </tbody>
+            </table>
+            <ul>
+              <li><span class="b">3 biểu thức kinh điển (<code>a={1,5,9}, p=a</code>):</span>
+                <code>x = (*p)++</code> (tăng <code>a[0]</code> 1→2, <code>x=1</code>, <code>p</code> giữ nguyên) →
+                <code>y = *p++</code> (đọc <code>a[0]=2</code>, <code>y=2</code>, rồi <code>p→a[1]</code>) →
+                <code>z = ++*p</code> (tăng <code>a[1]</code> 5→6, <code>z=6</code>).</li>
+              <li><span class="b">Số học con trỏ:</span> <code>p + k</code> nhảy <code>k * sizeof(*p)</code> byte.
+                Hiệu <code>q - p</code> = số <b>PHẦN TỬ</b>; <code>(char*)q - (char*)p</code> = số <b>BYTE</b>.</li>
+              <li><span class="b"><code>&amp;a + 1</code> vs <code>a + 1</code>:</span> Với <code>int a[5]</code>, <code>&amp;a</code> kiểu <code>int(*)[5]</code> → <code>&amp;a + 1</code> nhảy qua CẢ mảng (20B) → <code>*((int*)(&amp;a+1) - 1) == a[4]</code>!</li>
+              <li><span class="b">Đọc khai báo phức tạp (<code>[]</code> ưu tiên hơn <code>*</code>):</span>
+                <code>int (*p)[5]</code>: con trỏ tới mảng 5 int → <code>sizeof(p)=8, sizeof(*p)=20</code>.
+                <code>int *q[5]</code>: mảng 5 con trỏ int* → <code>sizeof(q)=40</code>.</li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="box">
+          <div class="box-h">10. Quy tắc const với Con trỏ &amp; Con trỏ cấp 2</div>
+          <div class="box-b">
+            <ul>
+              <li><span class="b">Mẹo đọc từ tên biến sang trái:</span> <code>const</code> bên TRÁI <code>*</code> khóa <b>DỮ LIỆU</b>; bên PHẢI <code>*</code> khóa <b>CON TRỎ</b>.
+                <br/>• <code>const int *p = &amp;x;</code> → <code>p = &amp;y</code> OK, <code>*p = 5</code> <b>LỖI</b>.
+                <br/>• <code>int *const q = &amp;x;</code> → <code>*q = 5</code> OK, <code>q = &amp;y</code> <b>LỖI</b>.</li>
+              <li><span class="b">Con trỏ cấp 2 (<code>int **pp = &amp;p</code>):</span> <code>*pp</code> chính là con trỏ <code>p</code>; <code>**pp</code> là giá trị cuối.</li>
+              <li><span class="b">Truyền con trỏ vào hàm:</span> C/C++ truyền tham số theo giá trị!
+                <br/>• <code>void f(int *p) { p = new int(100); }</code> → <b>KHÔNG</b> đổi con trỏ ở <code>main</code> (và rò rỉ!).
+                <br/>• <code>void f(int *p) { p++; *p = 9; }</code> → <code>p++</code> cục bộ, nhưng <code>*p=9</code> sửa <b>a[1] THẬT</b>!
+                <br/>• Muốn đổi chính con trỏ ngoài hàm → dùng <b><code>int **pp</code></b> (<code>*pp = new ...</code>) hoặc <b><code>int *&amp;p</code></b>.</li>
+              <li><span class="b">Con trỏ hàm trả về:</span> Cấm trả <code>&amp;x</code> (biến cục bộ/tham số/mảng cục bộ → con trỏ treo!). Chỉ an toàn với <code>static</code> hoặc vùng <code>new</code>.</li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="box">
+          <div class="box-h red">11. Cấp phát bộ nhớ động (C4 tr.29–30) &amp; Các lỗi hay thi</div>
+          <div class="box-b">
+            <table>
+              <thead><tr><th>Cấp phát</th><th>Giải phóng ĐÚNG</th><th>Khởi tạo</th></tr></thead>
+              <tbody>
+                <tr><td><code>new T(val)</code></td><td><code>delete p;</code></td><td>Khởi tạo bằng <code>val</code></td></tr>
+                <tr><td><code>new T[n]</code></td><td><code>delete[] p;</code></td><td><b>Giá trị rác!</b> (không ngoặc)</td></tr>
+                <tr><td><code>new T[n]()</code> / <code>{7}</code></td><td><code>delete[] p;</code></td><td>Toàn <code>0</code> / <code>7, 0, 0...</code></td></tr>
+                <tr><td><code>malloc / calloc</code></td><td><code>free(p);</code></td><td><b>CẤM</b> trộn <code>malloc</code> với <code>delete[]</code>!</td></tr>
+              </tbody>
+            </table>
+            <ul>
+              <li><span class="b">Double free:</span> <code>q = p; delete[] p; p = nullptr; delete[] q;</code> → <code>q</code> vẫn giữ địa chỉ cũ → giải phóng 2 lần (UB/crash)!</li>
+              <li><span class="b">Rò rỉ mảng 2D động:</span> <code>m = new int*[3]; for(i) m[i]=new int[i+1]; delete[] m;</code> → rò rỉ <b>3 khối nhớ</b>! Phải <code>for(i) delete[] m[i];</code> TRƯỚC rồi mới <code>delete[] m;</code>.</li>
+              <li><span class="b">Wild pointer:</span> <code>int *p; *p = 5;</code> → KHÔNG lỗi biên dịch, nhưng là UB (thường crash).</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="sheet-footer">
+      <span>ET2031 – Kỹ thuật lập trình C/C++ (HUST · Trường Điện – Điện tử · Slide llethi)</span>
+      <span>Trang 2 / 6</span>
+    </div>
+  </section>
+
+  <!-- ========================================================= -->
+  <!-- TRANG 3: C4 (XÂU KÝ TỰ) + C5 (HÀM, OVERLOAD, TEMPLATE, ĐỆ QUY, MACRO, ENUM) -->
+  <!-- ========================================================= -->
+  <section class="sheet">
+    <div class="sheet-header">
+      <div class="sheet-title">ET2031 – TÀI LIỆU GIẤY KIỂM TRA 30 PHÚT (SLIDE LLETHI C1–C7)</div>
+      <div class="sheet-sub">TRANG 3/6 · C4 (XÂU KÝ TỰ) &amp; C5: HÀM, OVERLOAD, TEMPLATE, ĐỆ QUY, MACRO, ENUM</div>
+    </div>
+
+    <div class="sheet-body">
+      <div class="col">
+        <div class="box">
+          <div class="box-h">12. Xâu ký tự C (&lt;cstring&gt;) &amp; std::string (Slide C4)</div>
+          <div class="box-b">
+            <ul>
+              <li><span class="b"><code>sizeof</code> vs <code>strlen</code>:</span>
+                <code>char s[10] = "Ha\0Noi";</code> → <code>sizeof(s) = 10</code>, <code>strlen(s) = 2</code> (dừng tại <code>\0</code> đầu), <code>sizeof("Ha\0Noi") = 7</code>, <code>s + 3</code> in <code>"Noi"</code>!</li>
+              <li><span class="b">Xâu rỗng <code>""</code>:</span> <code>strlen("") = 0</code>, <code>sizeof("") = 1</code> (vẫn có <code>'\0'</code>).</li>
+              <li><span class="b">Literal <code>"abc" + 1</code>:</span> số học con trỏ → in <code>"bc"</code> (còn <code>string("abc") + "d"</code> nối chuỗi).</li>
+              <li><span class="b">Mảng con trỏ xâu:</span> <code>const char *arr[] = {"one","three","seven"};</code> → <code>sizeof(arr) = 24</code> (3×8B), <code>sizeof(arr[2]) = 8</code>, <code>strlen(arr[1]) = 5</code>.</li>
+              <li><span class="b">Bẫy <code>while(*s++) n++;</code>:</span> khi dừng ở <code>'\0'</code>, <code>s</code> đã đi QUA <code>'\0'</code> → <code>*(s - 1) == 0</code>!</li>
+            </ul>
+            <table>
+              <thead><tr><th>Hàm</th><th>Hành vi &amp; Bẫy cần nhớ</th></tr></thead>
+              <tbody>
+                <tr><td><code>strcmp(a, b)</code></td><td>So mã ASCII (<code>0</code>=bằng, <code>&lt;0</code> nếu <code>a&lt;b</code>). <code>"Zebra"&lt;"apple"</code>; <code>"app"&lt;"apple"</code>.</td></tr>
+                <tr><td><code>strcpy / strncpy</code></td><td><code>strncpy(d,"Hi",4)</code> đệm <code>'\0'</code> đủ 4B (<code>d[4]</code> giữ nguyên). Nếu <code>src&gt;=n</code>: KHÔNG thêm <code>'\0'</code>!</td></tr>
+                <tr><td><code>strcat / strncat</code></td><td><code>strncat(s,"efgh",2)</code> nối tối đa 2 ký tự và LUÔN thêm <code>'\0'</code>.</td></tr>
+                <tr><td><code>strchr(s, c)</code></td><td>Trả con trỏ tới ký tự <code>c</code> đầu tiên (hoặc <code>NULL</code>). Ghi <code>*p='\0'</code> để cắt xâu.</td></tr>
+                <tr><td><code>atoi / stoi</code></td><td>Bỏ trắng đầu, đọc số tới ký tự lạ: <code>atoi("12abc")=12</code>, <code>atoi("abc12")=0</code>.</td></tr>
+                <tr><td><code>toupper / tolower</code></td><td><span class="red-txt">Trả về <code>int</code>!</span> <code>cout &lt;&lt; toupper('a')</code> in <b><code>65</code></b>; muốn in <code>'A'</code> phải ép <code>(char)</code>!</td></tr>
+                <tr><td><code>std::string</code></td><td><code>substr(pos, len)</code> (tham số 2 là ĐỘ DÀI!); <code>find/rfind</code> không thấy trả <code>string::npos</code> (<code>(int)npos == -1</code>); <code>"10" &lt; "9"</code> là ĐÚNG (so từ điển).</td></tr>
+                <tr><td><code>cin</code> &amp; <code>getline</code></td><td><code>cin &gt;&gt; n;</code> để lại <code>'\n'</code> → <code>getline</code> đọc xâu rỗng <code>""</code>! Sửa: thêm <code>cin.ignore();</code>.<br/><code>cin.getline(s, 5)</code> đọc tối đa <code>4</code> ký tự + <code>'\0'</code>.</td></tr>
+                <tr><td><code>sprintf</code></td><td><code>%03d</code> (rộng 3 đệm 0: <code>007</code>), <code>%-3s</code> (căn trái: <code>"ab "</code>), <code>%x</code> (hex thường: <code>ff</code>), <code>%X</code> (hoa).</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="box">
+          <div class="box-h">13. Đệ quy, Biến static, Enum &amp; Namespace</div>
+          <div class="box-b">
+            <ul>
+              <li><span class="b">In trước vs sau đệ quy:</span> In TRƯỚC lời gọi → đi xuống (<code>321</code>); in SAU lời gọi → quay lui (<code>123</code>).</li>
+              <li><span class="b"><code>static</code> cục bộ:</span> Chỉ khởi tạo <b>ĐÚNG 1 LẦN</b> ở lần gọi đầu tiên (<code>static int s = x*2;</code> chỉ dùng <code>x</code> lần 1!), sống suốt chương trình, dùng <b>CHUNG</b> giữa mọi tầng đệ quy!</li>
+              <li><span class="b">Công thức đệ quy hay thi:</span>
+                Tháp Hà Nội: <code>2ⁿ - 1</code> (5 đĩa = 31).
+                Số lời gọi <code>fib(n)</code>: <code>C(0)=C(1)=1, C(n)=1+C(n-1)+C(n-2)</code> → <code>fib(5)=5, C(5)=15</code>.
+                Nhảy qua điểm dừng (<code>f(5)→f(3)→f(1)→f(-1)</code> với <code>if(n==0)</code>) → <b>tràn stack</b>!</li>
+              <li><span class="b"><code>enum</code> (hay ra nhiều năm!):</span> Mặc định đầu = 0; hằng không gán = hằng ngay trước + 1.
+                VD: <code>enum { Delete=-1, Update, Insert, Select }</code> → <code>Update=0, Insert=1, Select=2</code>.
+                <code>enum class</code> (C++11) KHÔNG tự chuyển sang <code>int</code> (phải ép <code>(int)New::B</code>). <code>sizeof(enum) = 4</code>.</li>
+              <li><span class="b">Phạm vi:</span> Khối trong che khối ngoài; <code>::x</code> gọi biến toàn cục; <code>N::x</code> gọi biến trong namespace <code>N</code>.</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+
+      <div class="col">
+        <div class="box">
+          <div class="box-h red">14. Slide C5 – Hàm, Quy tắc truyền tham số &amp; Tham số mặc định</div>
+          <div class="box-b">
+            <table>
+              <thead><tr><th>Kiểu tham số</th><th>Khai báo</th><th>Cách gọi &amp; Tác động lên biến ngoài</th></tr></thead>
+              <tbody>
+                <tr><td>Tham trị</td><td><code>void f(int a)</code></td><td><code>f(x)</code> – làm việc trên bản sao, <b>KHÔNG</b> đổi <code>x</code></td></tr>
+                <tr><td>Con trỏ</td><td><code>void f(int *p)</code></td><td><code>f(&amp;x)</code> – đổi <code>x</code> qua <code>*p</code></td></tr>
+                <tr><td>Tham chiếu</td><td><code>void f(int &amp;r)</code></td><td><code>f(x)</code> – đổi trực tiếp <code>x</code> (chỉ nhận biến không const)</td></tr>
+                <tr><td>Tham chiếu hằng</td><td><code>void f(const int &amp;r)</code></td><td>Nhận được cả biến <code>const</code>, hằng số <code>f(3)</code>, giá trị tạm <code>f(a+1)</code></td></tr>
+                <tr><td>Mảng</td><td><code>void f(int a[], int n)</code></td><td>Decay thành <code>int*</code> (<code>sizeof(a)=8</code>), sửa trực tiếp mảng gốc</td></tr>
+                <tr><td>Tham chiếu mảng</td><td><code>void f(int (&amp;a)[4])</code></td><td>KHÔNG decay → <code>sizeof(a) = 16</code></td></tr>
+              </tbody>
+            </table>
+            <ul>
+              <li><span class="b">Tham số mặc định (C5 tr.6):</span> Đặt ở CUỐI danh sách; được <b>tính lại mỗi lần gọi</b> khi thiếu đối số (<code>void f(int a = next())</code>).</li>
+              <li><span class="b">Hàm trả về tham chiếu (C5 tr.18):</span> <code>int&amp; max(int &amp;a, int &amp;b)</code> → đứng được vế trái phép gán: <code>max(x, y) = 7;</code>.</li>
+              <li><span class="b">Con trỏ hàm (C5 tr.17):</span> <code>int (*f)(int, int) = add;</code> · Mảng con trỏ hàm: <code>int (*ops[])(int, int) = {add, mul};</code> → <code>(*ops)(1,1)</code> gọi <code>ops[0]</code>!</li>
+              <li><span class="b">Hàm <code>inline</code> (C5 tr.16):</span> Chèn trực tiếp thân hàm vào chỗ gọi (không nên có vòng lặp). <code>constexpr</code> tính lúc biên dịch (dùng làm cỡ mảng).</li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="box">
+          <div class="box-h">15. Slide C5 – Nạp chồng hàm (Overload) &amp; Hàm mẫu (Template)</div>
+          <div class="box-b">
+            <ul>
+              <li><span class="b">Nạp chồng (C5 tr.19–20):</span> Cùng tên, khác số lượng hoặc kiểu tham số (không phân biệt chỉ bằng kiểu trả về).
+                <br/>• <span class="b">Thứ tự ưu tiên:</span> Khớp chính xác &gt; Nâng kiểu (<code>char→int</code>, <code>float→double</code>) &gt; Chuyển kiểu (<code>char→long</code>).
+                <br/>• <span class="red-txt">Lỗi mơ hồ (Ambiguous):</span> <code>void p(int a)</code> và <code>void p(int a, int b=5)</code> → gọi <code>p(5)</code> <b>LỖI BIÊN DỊCH</b>!</li>
+              <li><span class="b">Hàm mẫu Template (C5 tr.21 – HAY RA THI!):</span>
+                <br/>• Mỗi kiểu <code>T</code> khác nhau sinh (instantiate) ĐÚNG 1 hàm; cùng kiểu dùng lại. VD: <code>calc&lt;char&gt;(65), calc('A'), calc(4), calc(4u), calc&lt;int&gt;('B')</code> → sinh <b>3 hàm</b> (<code>char</code>, <code>int</code>, <code>unsigned</code>).
+                <br/>• Khi suy diễn kiểu, <b>KHÔNG</b> tự ép kiểu: <code>Max(2, 3.5)</code> <b>LỖI</b>; phải viết <code>Max&lt;double&gt;(2, 3.5)</code>!
+                <br/>• <span class="b">Template vs Hàm thường:</span> Nếu template khớp chính xác (<code>type(1.0f)</code> với <code>T=float</code>) còn hàm thường cần nâng kiểu (<code>type(double)</code>) → chọn <b>template</b>! Nếu khớp ngang nhau → chọn <b>hàm thường</b>.
+                <br/>• <span class="b">Class template + <code>static</code>:</span> <code>C&lt;int&gt;</code> và <code>C&lt;double&gt;</code> là 2 lớp khác nhau → mỗi lớp có biến <code>static</code> RIÊNG!
+                <br/>• <span class="b">Tham số hằng:</span> <code>template&lt;class T, int N&gt; int len(T (&amp;)[N])</code> suy ra cỡ mảng (gồm <code>'\0'</code> với <code>"hi"</code> → 3).</li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="box">
+          <div class="box-h">16. Macro (#define) vs typedef &amp; Tiền xử lý</div>
+          <div class="box-b">
+            <ul>
+              <li><span class="b">Macro thay văn bản thuần túy:</span>
+                <code>#define SQ(x) x*x</code> → <code>SQ(2+3)</code> = <code>2+3*2+3 = 11</code>; <code>100/SQ(5)</code> = <code>100/5*5 = 100</code>!
+                <code>#define ABS(x) x&lt;0?-x:x</code> → <code>ABS(-3+1)</code> = <code>--3+1 = 4</code>!
+                <code>#define MAX(a,b) ((a)&gt;(b)?(a):(b))</code> → <code>MAX(x++, y)</code> tăng <code>x</code> <b>2 LẦN</b>!</li>
+              <li><span class="b">Dấu <code>;</code> trong macro:</span> <code>#define PRINT(x) cout&lt;&lt;x;</code> dùng trong <code>if(1) PRINT(1); else ...</code> gây <b>lỗi biên dịch</b> (thừa <code>;</code> ngắt <code>if</code>).</li>
+              <li><span class="b"><code>#</code> và <code>##</code>:</span> <code>#x</code> thành xâu nguyên văn (<code>STR(1+2) → "1 + 2"</code>); <code>a##b</code> dán 2 token (<code>CAT(x,y) → xy</code>).</li>
+              <li><span class="b"><code>#if</code> vs <code>#ifdef</code>:</span> Với <code>#define DEBUG 0</code>: <code>#if DEBUG</code> là <b>SAI</b> (giá trị 0), còn <code>#ifdef DEBUG</code> là <b>ĐÚNG</b> (đã định nghĩa)!</li>
+              <li><span class="b"><code>typedef</code> vs <code>#define</code> (Bẫy cực hay ra!):</span>
+                <br/>• <code>typedef char* PCHAR; PCHAR a, b;</code> → cả <code>a, b</code> là <code>char*</code> (8B, 8B).
+                <br/>• <code>#define PCH char*</code> → <code>PCH c, d;</code> thành <code>char *c, d;</code> → <code>c</code> là <code>char*</code> (8B), <code>d</code> là <b><code>char</code> (1B)</b>!
+                <br/>• <code>const PCHAR p = buf;</code> ≡ <b><code>char *const p</code></b> (con trỏ hằng): <code>p[0]='X'</code> OK, <code>p++</code> <b>LỖI</b>!</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="sheet-footer">
+      <span>ET2031 – Kỹ thuật lập trình C/C++ (HUST · Trường Điện – Điện tử · Slide llethi)</span>
+      <span>Trang 3 / 6</span>
+    </div>
+  </section>
+
+  <!-- ========================================================= -->
+  <!-- TRANG 4: C7 (LẬP TRÌNH HƯỚNG ĐỐI TƯỢNG - CLASS) & STRUCT/UNION/ALIGNMENT -->
+  <!-- ========================================================= -->
+  <section class="sheet">
+    <div class="sheet-header">
+      <div class="sheet-title">ET2031 – TÀI LIỆU GIẤY KIỂM TRA 30 PHÚT (SLIDE LLETHI C1–C7)</div>
+      <div class="sheet-sub">TRANG 4/6 · SLIDE C7: LỚP, ĐỐI TƯỢNG (OOP) &amp; STRUCT, UNION, ALIGNMENT</div>
+    </div>
+
+    <div class="sheet-body">
+      <div class="col">
+        <div class="box">
+          <div class="box-h red">17. Slide C7 – Quyền truy cập, Constructor &amp; Destructor</div>
+          <div class="box-b">
+            <table>
+              <thead><tr><th>Nơi truy cập</th><th class="tc">public</th><th class="tc">protected</th><th class="tc">private</th></tr></thead>
+              <tbody>
+                <tr><td>Bên trong lớp &amp; <code>friend</code></td><td class="tc">Được</td><td class="tc">Được</td><td class="tc">Được</td></tr>
+                <tr><td>Lớp con (kế thừa)</td><td class="tc">Được</td><td class="tc">Được</td><td class="tc"><b>KHÔNG</b></td></tr>
+                <tr><td>Bên ngoài lớp (<code>main</code>)</td><td class="tc">Được</td><td class="tc"><b>KHÔNG</b></td><td class="tc"><b>KHÔNG</b></td></tr>
+              </tbody>
+            </table>
+            <p class="small"><span class="b"><code>struct</code> vs <code>class</code>:</span> <code>struct</code> mặc định <code>public</code>; <code>class</code> mặc định <code>private</code>.</p>
+            <ul>
+              <li><span class="b">Thứ tự TẠO đối tượng:</span> (1) Toàn cục trước <code>main</code> → (2) Các lớp cơ sở theo thứ tự khai báo kế thừa (<code>class C : public B, public A</code> → <b>B rồi A</b>) → (3) Thành viên theo thứ tự <b>KHAI BÁO trong class</b> (KHÔNG theo danh sách khởi tạo!) → (4) Thân constructor.</li>
+              <li><span class="b">Thứ tự HỦY:</span> Đúng <b>NGƯỢC LẠI</b> thứ tự tạo (cục bộ hủy khi hết khối <code>{}</code>; <code>static</code> &amp; toàn cục hủy sau <code>main</code>).</li>
+              <li><span class="b">Đối tượng cấp phát <code>new</code>:</span> Nếu KHÔNG gọi <code>delete</code>/<code>delete[]</code> → <b>KHÔNG BAO GIỜ</b> gọi destructor!</li>
+              <li><span class="b">Bẫy thứ tự khởi tạo:</span> <code>class P { int b, a; P(int x): a(x), b(a*2) {} };</code> → <code>b</code> khởi tạo TRƯỚC <code>a</code> → <code>b</code> mang giá trị <b>không xác định</b>!</li>
+              <li><span class="b">Constructor ủy quyền (C++11):</span> <code>P(): P(1) { cout&lt;&lt;"A"; }</code> → constructor đích chạy XONG rồi thân <code>P()</code> mới chạy.</li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="box">
+          <div class="box-h">18. Copy Constructor, Phép gán &amp; Shallow Copy (C7 tr.26, 46)</div>
+          <div class="box-b">
+            <ul>
+              <li><span class="b">Phân biệt KHỞI TẠO vs GÁN:</span>
+                <code>A b = a;</code> và <code>A c(a);</code> và truyền giá trị <code>f(a)</code> → gọi <b>Copy Constructor</b>!
+                <code>c = a;</code> (<code>c</code> đã tồn tại) → gọi <b><code>operator=</code></b>!</li>
+              <li><span class="b">Copy constructor ngầm định:</span> Tự sinh khi không viết; chỉ chép từng thành viên, <b>KHÔNG chạy code</b> trong các constructor khác (<code>N a(1), b=2, c=a;</code> chỉ in <code>12</code> lúc tạo, hủy in <code>121</code>!).</li>
+              <li><span class="b"><code>a = 2;</code> với <code>N(int)</code>:</span> Tạo đối tượng TẠM <code>N(2)</code> → gán sang <code>a</code> → hủy ngay đối tượng tạm cuối câu lệnh!</li>
+              <li><span class="b">Sao chép nông (Shallow Copy) &amp; Quy tắc 3:</span> Nếu lớp giữ con trỏ <code>new[]</code> (như <code>DynamicArray</code>) mà không tự viết <code>~Class()</code>, Copy Ctor và <code>operator=</code> thì <code>B = A;</code> gây: (1) <b>rò rỉ</b> vùng nhớ cũ của <code>B</code>, (2) <b>double free</b> vùng nhớ của <code>A</code>!</li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="box">
+          <div class="box-h">19. Con trỏ this, friend, Nạp chồng toán tử &amp; static (C7)</div>
+          <div class="box-b">
+            <ul>
+              <li><span class="b">Con trỏ <code>this</code> (C7 tr.31–36):</span> Trỏ tới đối tượng hiện tại.
+                Thiếu <code>this-&gt;</code> trong <code>N(int value) { value = value; }</code> → tự gán tham số, thành viên không đổi (biến toàn cục = 0, cục bộ = rác!).
+                Nối chuỗi <code>c.inc().add().inc()</code>: hàm trả <code>Counter&amp;</code> tác động lên <code>c</code>; hàm trả <code>Counter</code> (không <code>&amp;</code>) trả <b>bản sao tạm</b>!</li>
+              <li><span class="b">Hàm/Lớp <code>friend</code> (C7 tr.37–39):</span> Truy cập được <code>private</code>; quan hệ <code>friend</code> <b>KHÔNG kế thừa</b>!</li>
+              <li><span class="b">Toán tử thành viên vs <code>friend</code> (C7 Program 9.5 tr.42–44):</span>
+                <br/>• <code>N operator+(const N &amp;o)</code> (thành viên): <code>a + 5</code> OK, <b><code>5 + a</code> LỖI biên dịch</b>!
+                <br/>• <code>friend N operator+(const N &amp;a, const N &amp;b)</code>: cả <code>a + 5</code> và <code>5 + a</code> đều OK!
+                <br/>• <code>operator++()</code> là tiền tố (<code>++a</code>); <code>operator++(int)</code> là hậu tố (<code>a++</code>).
+                <br/>• <code>friend ostream&amp; operator&lt;&lt;(ostream &amp;out, const T &amp;x)</code> phải trả <code>ostream&amp;</code>.</li>
+              <li><span class="b"><code>static</code> trong class (C7 tr.51–55):</span>
+                Biến <code>static</code> dùng chung (phải định nghĩa ngoài class: <code>int C::n = 0;</code>, không tính vào <code>sizeof</code>).
+                Hàm <code>static</code> không có <code>this</code> → <b>cấm</b> truy cập thành viên không <code>static</code>!</li>
+              <li><span class="b"><code>const</code> method:</span> Tham chiếu <code>const P &amp;p</code> chỉ gọi được hàm có <code>const</code> ở cuối: <code>int get() const</code>.</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+
+      <div class="col">
+        <div class="box">
+          <div class="box-h red">20. Kế thừa, Đa hình (virtual) &amp; 4 BẪY OOP CỰC HAY RA</div>
+          <div class="box-b">
+            <ul>
+              <li><span class="b">Static vs Dynamic binding:</span>
+                Hàm thường (non-virtual) chọn theo <b>kiểu con trỏ</b> lúc biên dịch; hàm <code>virtual</code> chọn theo <b>kiểu đối tượng thật</b> lúc chạy (chỉ hoạt động qua <b>con trỏ/tham chiếu</b>!).</li>
+              <li><span class="b">Object slicing (Cắt lát):</span> Truyền <code>void f(A a)</code> hoặc <code>A x = b;</code> (giá trị) cắt bỏ phần lớp con → mất đa hình!</li>
+              <li><span class="b">Destructor ảo:</span> Lớp có hàm ảo phải có <code>virtual ~Base()</code> để <code>delete p</code> gọi đúng <code>~Der()</code> trước rồi <code>~Base()</code>.</li>
+              <li><span class="b">Lớp trừu tượng:</span> Có hàm thuần ảo <code>virtual double area() = 0;</code> → cấm tạo đối tượng <code>Shape s;</code>, nhưng tạo <code>Shape*</code>, <code>Shape&amp;</code> hợp lệ!</li>
+              <li><span class="b"><code>sizeof</code> class (64-bit):</span> Có hàm <code>virtual</code> thêm con trỏ ẩn <code>vptr</code> (<b>8B</b>, căn lề 8): <code>class B { int x; virtual void f(){} };</code> → <code>sizeof(B) = 16</code>. Lớp rỗng <code>class C {};</code> → <code>sizeof(C) = 1</code>.</li>
+            </ul>
+            <div class="trap"><span class="tag">4 BẪY OOP</span>
+              <b>(1) Gọi <code>virtual</code> trong Constructor/Destructor:</b> KHÔNG đi xuống lớp con (khi <code>A()</code> chạy, phần <code>B</code> chưa tồn tại → gọi <code>A::show()</code>)!<br/>
+              <b>(2) Name Hiding (Che tên):</b> <code>B::f(int)</code> che TOÀN BỘ <code>A::f(int)</code> và <code>A::f(double)</code> → <code>b.f(2.5)</code> gọi <code>B::f(int)</code>! (Muốn gọi bản cha: <code>b.A::f(2.5)</code> hoặc <code>using A::f;</code>).<br/>
+              <b>(3) Sai chữ ký <code>const</code>:</b> <code>A::f() const</code> vs <code>B::f()</code> → KHÔNG ghi đè! Qua <code>A*</code> vẫn gọi <code>A::f</code>! (Luôn dùng <code>override</code>).<br/>
+              <b>(4) Tham số mặc định của hàm ảo:</b> Hàm chọn lúc chạy (<code>B::f</code>), nhưng <b>giá trị mặc định</b> gắn tĩnh lúc biên dịch theo con trỏ (<code>A*</code>) → ra <code>"B1"</code>!
+            </div>
+          </div>
+        </div>
+
+        <div class="box">
+          <div class="box-h">21. Struct, Union, Bit-field &amp; Padding/Alignment</div>
+          <div class="box-b">
+            <ul>
+              <li><span class="b">3 Bước tính <code>sizeof(struct)</code> chuẩn không bao giờ sai:</span>
+                (1) Đặt từng thành viên ở <b>offset chia hết cho <code>alignof</code></b> của nó (<code>char:1, short:2, int/float:4, double/ptr:8</code>; mảng dùng <code>alignof</code> của phần tử);
+                (2) Tổng kích thước làm tròn lên <b>bội của <code>alignof</code> lớn nhất</b> (tail padding!);
+                (3) Thành viên <code>static</code> và hàm không ảo <b>KHÔNG</b> chiếm chỗ.</li>
+              <li><span class="b">Ví dụ nhanh:</span>
+                <code>{char; int; char}</code> → <code>0, [4..7], 8</code> → <b>12</b> ·
+                <code>{char; char; int}</code> → <code>0, 1, [4..7]</code> → <b>8</b> ·
+                <code>{double; char}</code> → <code>[0..7], 8</code> → <b>16</b> (7B tail padding!) ·
+                <code>{char ten[30]; float; int; char lop[5]}</code> → <code>0..29, 32..35, 36..39, 40..44</code> → <b>48</b>.</li>
+              <li><span class="b">Struct lồng nhau:</span> Giữ nguyên kích thước &amp; căn lề riêng (<code>In{char;double}=16,align=8</code> → <code>Out{char;In;char}</code> = <code>0, [8..23], 24</code> → <b>32</b>).</li>
+              <li><span class="b"><code>#pragma pack(push, 1)</code>:</span> Tắt padding (cộng thẳng kích thước). <code>alignas(32)</code>: ép <code>sizeof</code> là bội 32.</li>
+              <li><span class="b"><code>union</code>:</span> Các thành viên DÙNG CHUNG 1 địa chỉ. <code>sizeof(union)</code> = max size làm tròn lên bội max align (VD: <code>{char c[7]; int i}</code> → <b>8</b>; <code>{char c[9]; double d}</code> → <b>16</b>).
+                <br/>• Ghi <code>u.c = 1</code> vào <code>u.i = 300 (0x012C)</code> chỉ đổi byte thấp → <code>0x0101 = 257</code>!
+                <br/>• IEEE-754: <code>1.0f</code> = <code>0x3F800000</code>; <code>-0.0f</code> = <code>0x80000000</code> (nhưng <code>-0.0f == 0.0f</code> là <b>1</b>!).</li>
+              <li><span class="b">Bit-field:</span> <code>unsigned short d:5, m:4, y:7;</code> → <code>5+4+7=16 bit = 2B</code>; tràn mod <code>2^k</code> (<code>y=130 → 130%128=2</code>).</li>
+              <li><span class="b">Sao chép &amp; So sánh Struct:</span>
+                Struct chứa <b>mảng</b> sao chép ĐỘC LẬP (deep); struct chứa <b>con trỏ</b> sao chép NÔNG (shallow).
+                Struct <b>KHÔNG</b> có sẵn toán tử <code>==</code>! Không thể chứa chính nó (<code>struct N { N next; }</code> lỗi), chỉ chứa con trỏ <code>N *next;</code>.</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="sheet-footer">
+      <span>ET2031 – Kỹ thuật lập trình C/C++ (HUST · Trường Điện – Điện tử · Slide llethi)</span>
+      <span>Trang 4 / 6</span>
+    </div>
+  </section>
+
+  <!-- ========================================================= -->
+  <!-- TRANG 5: KHUÔN MẪU CODE TỰ LUẬN CHUẨN SLIDE LLETHI (C4, C5, C7) -->
+  <!-- ========================================================= -->
+  <section class="sheet">
+    <div class="sheet-header">
+      <div class="sheet-title">ET2031 – TÀI LIỆU GIẤY KIỂM TRA 30 PHÚT (SLIDE LLETHI C1–C7)</div>
+      <div class="sheet-sub">TRANG 5/6 · KHUÔN MẪU CODE TỰ LUẬN CHUẨN SLIDE LLETHI (C4, C5, C7)</div>
+    </div>
+
+    <div class="sheet-body">
+      <div class="col">
+        <div class="box">
+          <div class="box-h red">Mẫu 1: Lớp Phân Số / Số Phức đầy đủ toán tử (Slide C7 tr.42, 58)</div>
+          <div class="box-b">
+<pre class="compact">#include &lt;iostream&gt;
+#include &lt;cmath&gt;
+using namespace std;
+
+int gcd(int a, int b) {
+  a = abs(a); b = abs(b);
+  while (b) { int r = a % b; a = b; b = r; }
+  return a ? a : 1;
+}
+class PhanSo {
+  int tu, mau;
+public:
+  PhanSo(int t = 0, int m = 1) : tu(t), mau(m ? m : 1) { rutGon(); }
+  void rutGon() {
+    if (mau &lt; 0) { tu = -tu; mau = -mau; }
+    int g = gcd(tu, mau); tu /= g; mau /= g;
+  }
+  PhanSo operator!() const { return PhanSo(mau, tu); } // Đảo ngược
+  friend PhanSo operator+(const PhanSo &amp;a, const PhanSo &amp;b) {
+    return PhanSo(a.tu * b.mau + b.tu * a.mau, a.mau * b.mau);
+  }
+  friend PhanSo operator*(const PhanSo &amp;a, const PhanSo &amp;b) {
+    return PhanSo(a.tu * b.tu, a.mau * b.mau);
+  }
+  friend PhanSo operator/(const PhanSo &amp;a, const PhanSo &amp;b) {
+    return PhanSo(a.tu * b.mau, a.mau * b.tu);
+  }
+  friend istream&amp; operator&gt;&gt;(istream &amp;in, PhanSo &amp;p) {
+    in &gt;&gt; p.tu &gt;&gt; p.mau; p.rutGon(); return in;
+  }
+  friend ostream&amp; operator&lt;&lt;(ostream &amp;out, const PhanSo &amp;p) {
+    return out &lt;&lt; p.tu &lt;&lt; "/" &lt;&lt; p.mau;
+  }
+};
+// SỐ PHỨC (C7 tr.58): mặc định 1+j -&gt; Complex(double r=1, double i=1)
+// Nhân: (r1*r2-i1*i2, r1*i2+i1*r2) | Chia (d=r2*r2+i2*i2):
+// ((r1*r2+i1*i2)/d, (i1*r2-r1*i2)/d) | In: out &lt;&lt; r &lt;&lt; " + j" &lt;&lt; i;</pre>
+          </div>
+        </div>
+
+        <div class="box">
+          <div class="box-h">Mẫu 2: Lớp Mảng Động (Deep Copy, ++, +=) (Slide C7 tr.46, 59)</div>
+          <div class="box-b">
+<pre class="compact">class DynamicArray {
+  int *p; unsigned int size;
+public:
+  DynamicArray(unsigned int n = 0) : size(n) {
+    p = n ? new int[n]() : nullptr;
+  }
+  DynamicArray(const DynamicArray &amp;o) : size(o.size) { // Copy ctor
+    p = size ? new int[size] : nullptr;
+    for (unsigned i = 0; i &lt; size; i++) p[i] = o.p[i];
+  }
+  DynamicArray&amp; operator=(const DynamicArray &amp;o) {     // Gán sâu
+    if (this == &amp;o) return *this;
+    delete[] p; size = o.size;
+    p = size ? new int[size] : nullptr;
+    for (unsigned i = 0; i &lt; size; i++) p[i] = o.p[i];
+    return *this;
+  }
+  ~DynamicArray() { delete[] p; }
+  void ChangeSize(unsigned int newSize) {
+    int *q = newSize ? new int[newSize]() : nullptr;
+    unsigned lim = (size &lt; newSize) ? size : newSize;
+    for (unsigned i = 0; i &lt; lim; i++) q[i] = p[i];
+    delete[] p; p = q; size = newSize;
+  }
+  DynamicArray&amp; operator++() { ChangeSize(size + 1); return *this; }
+  DynamicArray&amp; operator--() { if (size) ChangeSize(size-1); return *this; }
+  DynamicArray&amp; operator+=(unsigned n) { ChangeSize(size+n); return *this; }
+  DynamicArray&amp; operator-=(unsigned n) {
+    ChangeSize(n &gt;= size ? 0 : size - n); return *this;
+  }
+  int&amp; operator[](unsigned i) { return p[i]; }
+};</pre>
+          </div>
+        </div>
+      </div>
+
+      <div class="col">
+        <div class="box">
+          <div class="box-h">Mẫu 3: Lớp Date / Hóa Đơn &amp; Sắp xếp mảng con trỏ (C7 tr.60–61)</div>
+          <div class="box-b">
+<pre class="compact">class Date {
+  int d, m, y;
+public:
+  Date(int d = 1, int m = 1, int y = 2000) : d(d), m(m), y(y) {}
+  bool operator&gt;(const Date &amp;o) const {
+    if (y != o.y) return y &gt; o.y;
+    if (m != o.m) return m &gt; o.m;
+    return d &gt; o.d;
+  }
+  friend istream&amp; operator&gt;&gt;(istream &amp;in, Date &amp;x) {
+    return in &gt;&gt; x.d &gt;&gt; x.m &gt;&gt; x.y;
+  }
+  friend ostream&amp; operator&lt;&lt;(ostream &amp;out, const Date &amp;x) {
+    return out &lt;&lt; x.d &lt;&lt; "/" &lt;&lt; x.m &lt;&lt; "/" &lt;&lt; x.y;
+  }
+};
+// Cấp phát động n đối tượng Date &amp; sắp xếp tăng dần:
+void demoDate(int n) {
+  Date *a = new Date[n];
+  for (int i = 0; i &lt; n; i++) cin &gt;&gt; a[i];
+  for (int i = 0; i &lt; n - 1; i++)
+    for (int j = i + 1; j &lt; n; j++)
+      if (a[i] &gt; a[j]) swap(a[i], a[j]);
+  for (int i = 0; i &lt; n; i++) cout &lt;&lt; a[i] &lt;&lt; "\n";
+  delete[] a;
+}</pre>
+          </div>
+        </div>
+
+        <div class="box">
+          <div class="box-h">Mẫu 4: Lớp Thành viên static (Slide C7 Program 9.7 tr.54–55)</div>
+          <div class="box-b">
+<pre class="compact">class Counter {
+  static unsigned count; // Khai báo trong class
+  int id;
+public:
+  Counter() { id = ++count; }
+  static unsigned getCount() { return count; } // Chỉ dùng static!
+};
+unsigned Counter::count = 0; // BẮT BUỘC định nghĩa ngoài class!</pre>
+          </div>
+        </div>
+
+        <div class="box">
+          <div class="box-h">Mẫu 5: Các hàm Xâu, Mảng, Ma trận hay thi (Slide C4–C5)</div>
+          <div class="box-b">
+<pre class="compact">// 1. Chuẩn hóa họ tên (Slide C5 tr.22): " v u hAi " -&gt; "Vu Hai"
+void chuanHoa(char *s) {
+  int k = 0; bool nw = true;
+  for (int i = 0; s[i]; i++) {
+    if (s[i] == ' ') {
+      if (k &gt; 0 &amp;&amp; s[k - 1] != ' ') s[k++] = ' ';
+      nw = true;
+    } else {
+      s[k++] = nw ? (char)toupper((unsigned char)s[i])
+                  : (char)tolower((unsigned char)s[i]);
+      nw = false;
+    }
+  }
+  if (k &gt; 0 &amp;&amp; s[k - 1] == ' ') k--;
+  s[k] = '\0';
+}
+// 2. Xóa ký tự c khỏi xâu &amp; Đổi xâu chữ số -&gt; int (C4 tr.13)
+void removeChar(char *s, char c) {
+  int k = 0;
+  for (int i = 0; s[i]; i++) if (s[i] != c) s[k++] = s[i];
+  s[k] = '\0';
+}
+int strToInt(const char *s) {
+  int v = 0;
+  for (int i = 0; s[i] &gt;= '0' &amp;&amp; s[i] &lt;= '9'; i++) v = v*10 + (s[i]-'0');
+  return v;
+}
+// 3. Giải PT bậc 2 (C5 tr.22) &amp; Nhân ma trận A[m][p] * B[p][n]
+int FindRoot(double a, double b, double c, double &amp;x1, double &amp;x2) {
+  double d = b*b - 4*a*c;
+  if (d &lt; 0) return 0;
+  if (d == 0) { x1 = x2 = -b / (2*a); return 1; }
+  x1 = (-b - sqrt(d)) / (2*a); x2 = (-b + sqrt(d)) / (2*a); return 2;
+}
+// Ma trận: C[i][j]=0; for(k=0;k&lt;p;k++) C[i][j] += A[i][k]*B[k][j];
+// Binary search: lo=0,hi=n-1; while(lo&lt;=hi){mid=(lo+hi)/2; ...}</pre>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="sheet-footer">
+      <span>ET2031 – Kỹ thuật lập trình C/C++ (HUST · Trường Điện – Điện tử · Slide llethi)</span>
+      <span>Trang 5 / 6</span>
+    </div>
+  </section>
+
+  <!-- ========================================================= -->
+  <!-- TRANG 6: CHECKLIST 28 BẪY KINH ĐIỂN & BẢNG TRA NHANH TRONG PHÒNG THI -->
+  <!-- ========================================================= -->
+  <section class="sheet">
+    <div class="sheet-header">
+      <div class="sheet-title">ET2031 – TÀI LIỆU GIẤY KIỂM TRA 30 PHÚT (SLIDE LLETHI C1–C7)</div>
+      <div class="sheet-sub">TRANG 6/6 · CHECKLIST 24 BẪY KINH ĐIỂN &amp; CÁC DẠNG LẶP LẠI NHIỀU NĂM</div>
+    </div>
+
+    <div class="sheet-body">
+      <div class="col">
+        <div class="box">
+          <div class="box-h red">22. 7 Dạng câu LẶP LẠI liên tục trong đề HUST ET2031</div>
+          <div class="box-b">
+            <ol>
+              <li><span class="b">Đếm số hàm template được sinh ra:</span> Liệt kê từng kiểu đối số T (nhớ <code>4</code>=<code>int</code>, <code>4u</code>=<code>unsigned</code>, <code>'A'</code>=<code>char</code>, <code>2.0</code>=<code>double</code>, <code>2.0f</code>=<code>float</code>). Trùng kiểu KHÔNG sinh thêm.</li>
+              <li><span class="b">Thứ tự Constructor / Destructor:</span> Vẽ trục thời gian! Cục bộ hủy ngược thứ tự tạo ngay khi đóng <code>}</code>; <code>new</code> không <code>delete</code> KHÔNG hủy; <code>static</code> cục bộ &amp; toàn cục hủy sau <code>main</code>.</li>
+              <li><span class="b">Lỗi cấp phát động (<code>new/delete/malloc</code>):</span> Double free (2 con trỏ cùng trỏ 1 chỗ), rò rỉ (quên <code>delete[] m[i]</code> trước <code>delete[] m</code>), sai cặp (<code>malloc</code> ↔ <code>delete[]</code>), shallow copy <code>B = A</code>.</li>
+              <li><span class="b">Giá trị hằng <code>enum</code>:</span> Hằng sau = hằng ngay trước + 1 (có thể âm hoặc lặp giá trị).</li>
+              <li><span class="b">Hàm in nhị phân <code>write_to_leds</code> / <code>Write</code>:</span> Xem kỹ dịch mặt nạ từ trái sang phải (<code>1 &lt;&lt; --len</code>) hay dịch <code>val &gt;&gt;= 1</code> (in NGƯỢC!).</li>
+              <li><span class="b">Tiền tố / Hậu tố <code>++ --</code>:</span> <code>b = --a * 2</code> giảm trước; <code>c = a++ + 1</code> dùng cũ rồi tăng; <code>while(i++ &lt; 5)</code> dừng khi <code>i = 6</code>.</li>
+              <li><span class="b"><code>switch</code> thiếu <code>break</code>:</span> Rơi thẳng qua mọi nhãn dưới (kể cả <code>default</code> đứng đầu!).</li>
+            </ol>
+          </div>
+        </div>
+
+        <div class="box">
+          <div class="box-h">23. Bảng tra nhanh Nhị phân – Hex – Lũy thừa 2</div>
+          <div class="box-b">
+            <table>
+              <thead><tr><th class="tc">Hex</th><th class="tc">Dec</th><th class="tc">Bin</th><th class="tc">Hex</th><th class="tc">Dec</th><th class="tc">Bin</th><th class="tc">2ⁿ</th><th class="tc">Giá trị</th></tr></thead>
+              <tbody>
+                <tr><td class="tc">0</td><td class="tc">0</td><td class="tc"><code>0000</code></td><td class="tc">8</td><td class="tc">8</td><td class="tc"><code>1000</code></td><td class="tc">2⁴</td><td class="tc">16</td></tr>
+                <tr><td class="tc">1</td><td class="tc">1</td><td class="tc"><code>0001</code></td><td class="tc">9</td><td class="tc">9</td><td class="tc"><code>1001</code></td><td class="tc">2⁵</td><td class="tc">32</td></tr>
+                <tr><td class="tc">2</td><td class="tc">2</td><td class="tc"><code>0010</code></td><td class="tc">A</td><td class="tc">10</td><td class="tc"><code>1010</code></td><td class="tc">2⁶</td><td class="tc">64</td></tr>
+                <tr><td class="tc">3</td><td class="tc">3</td><td class="tc"><code>0011</code></td><td class="tc">B</td><td class="tc">11</td><td class="tc"><code>1011</code></td><td class="tc">2⁷</td><td class="tc">128</td></tr>
+                <tr><td class="tc">4</td><td class="tc">4</td><td class="tc"><code>0100</code></td><td class="tc">C</td><td class="tc">12</td><td class="tc"><code>1100</code></td><td class="tc">2⁸</td><td class="tc">256</td></tr>
+                <tr><td class="tc">5</td><td class="tc">5</td><td class="tc"><code>0101</code></td><td class="tc">D</td><td class="tc">13</td><td class="tc"><code>1101</code></td><td class="tc">2¹⁰</td><td class="tc">1024</td></tr>
+                <tr><td class="tc">6</td><td class="tc">6</td><td class="tc"><code>0110</code></td><td class="tc">E</td><td class="tc">14</td><td class="tc"><code>1110</code></td><td class="tc">2¹⁵</td><td class="tc">32768</td></tr>
+                <tr><td class="tc">7</td><td class="tc">7</td><td class="tc"><code>0111</code></td><td class="tc">F</td><td class="tc">15</td><td class="tc"><code>1111</code></td><td class="tc">2¹⁶</td><td class="tc">65536</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="box">
+          <div class="box-h">24. Chiến thuật làm bài kiểm tra 30 phút đạt điểm tối đa</div>
+          <div class="box-b">
+            <ul>
+              <li><span class="b">Đừng đoán bằng mắt:</span> Vẽ bảng giá trị biến ra giấy nháp cho từng dòng (đặc biệt câu con trỏ cấp 2, vòng lặp, đệ quy, constructor/destructor).</li>
+              <li><span class="b">Kiểm tra ngay 3 thứ trước khi khoanh:</span> (1) Có dấu <code>;</code> thừa hoặc thiếu <code>break</code> không? (2) Có lỗi biên dịch (<code>const</code>, <code>private</code>, <code>a++</code>, ambiguous, abstract class) không? (3) Dấu cách khi <code>cout</code> (in liền hay có <code>" "</code>)?</li>
+              <li><span class="b">Khi viết tự luận Class:</span> Luôn đủ <code>#include &lt;iostream&gt;</code>, <code>using namespace std;</code>, dấu <code>;</code> sau <code>};</code>, kiểm tra chia cho 0, dùng <code>friend</code> cho toán tử 2 ngôi <code>+ - * / &lt;&lt; &gt;&gt;</code>, và nhớ <code>delete[]</code> nếu có <code>new[]</code>!</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+
+      <div class="col">
+        <div class="box">
+          <div class="box-h red">25. CHECKLIST 24 BẪY HAY MẤT ĐIỂM NHẤT (TRA TRONG 5 GIÂY)</div>
+          <div class="box-b">
+            <table>
+              <thead><tr><th>Đoạn code "bẫy"</th><th>Kết quả / Sự thật</th></tr></thead>
+              <tbody>
+                <tr><td><code>*p++</code> vs <code>(*p)++</code> vs <code>++*p</code></td><td>Dịch <code>p</code> / tăng <code>*p</code> (trả cũ) / tăng <code>*p</code> (trả mới)</td></tr>
+                <tr><td><code>void f(int a[10]) { sizeof(a); }</code></td><td><b><code>8</code></b> (mảng decay thành <code>int*</code>!)</td></tr>
+                <tr><td><code>int a[5]; a++;</code></td><td><b>Lỗi biên dịch</b> (tên mảng không sửa được)</td></tr>
+                <tr><td><code>int a[]={1,2,3}, b[]={1,2,3}; a==b</code></td><td><b><code>0</code></b> (so sánh địa chỉ, không so nội dung)</td></tr>
+                <tr><td><code>double avg = 10 / 3;</code></td><td><b><code>3</code></b> (chia nguyên trước rồi mới sang double)</td></tr>
+                <tr><td><code>auto c = 'a' + 1;</code></td><td><b><code>int 98</code></b>, <code>sizeof(c) = 4</code> (không phải <code>'b'</code>!)</td></tr>
+                <tr><td><code>cout &lt;&lt; toupper('a');</code></td><td><b><code>65</code></b> (phải ép <code>(char)toupper('a')</code> → <code>'A'</code>)</td></tr>
+                <tr><td><code>sizeof(i++)</code></td><td><code>i</code> <b>KHÔNG</b> tăng (<code>sizeof</code> không chạy biểu thức)</td></tr>
+                <tr><td><code>a &amp; b == 2</code> (a=6, b=2)</td><td><b><code>0</code></b> (<code>==</code> cao hơn <code>&amp;</code> → <code>6 &amp; 1</code>)</td></tr>
+                <tr><td><code>1 &lt;&lt; 2 + 1</code></td><td><b><code>8</code></b> (<code>+</code> cao hơn <code>&lt;&lt;</code> → <code>1 &lt;&lt; 3</code>)</td></tr>
+                <tr><td><code>x &amp; 0x0F &lt;&lt; 4</code> (x=0xA5)</td><td><b><code>0xA0</code></b> (<code>&lt;&lt;</code> cao hơn <code>&amp;</code> → <code>x &amp; 0xF0</code>)</td></tr>
+                <tr><td><code>cout &lt;&lt; 1 &lt;&lt; 3;</code></td><td><b><code>13</code></b> (phép xuất, muốn dịch phải bọc <code>(1&lt;&lt;3)</code>)</td></tr>
+                <tr><td><code>int a = 010;</code></td><td><b><code>8</code></b> (tiền tố <code>0</code> là hệ bát phân!)</td></tr>
+                <tr><td><code>unsigned a=3, b=5; a - b &gt; 0</code></td><td><b><code>1</code></b> (tràn ngược unsigned = <code>4294967294</code>)</td></tr>
+                <tr><td><code>memset(a, 1, sizeof(a));</code></td><td><code>a[0] = 0x01010101 = <b>16843009</b></code> (gán từng byte)</td></tr>
+                <tr><td><code>cin &gt;&gt; n; getline(cin, s);</code></td><td><code>s = <b>""</b></code> (dính <code>'\n'</code> sót lại, cần <code>cin.ignore()</code>)</td></tr>
+                <tr><td><code>int &amp;r = x; r = y;</code></td><td>Gán giá trị <code>y</code> vào <code>x</code> (<code>r</code> vẫn gắn với <code>x</code>!)</td></tr>
+                <tr><td><code>#define SQ(x) x*x</code> → <code>SQ(2+3)</code></td><td><b><code>11</code></b> (<code>2 + 3*2 + 3</code>); <code>100/SQ(5) = <b>100</b></code></td></tr>
+                <tr><td><code>typedef char* P; const P p;</code></td><td><code>char *const p</code> (sửa <code>p[0]</code> OK, <code>p++</code> <b>LỖI</b>)</td></tr>
+                <tr><td><code>#define PCH char*</code> → <code>PCH c, d;</code></td><td><code>c</code> là <code>char*</code> (8B), <code>d</code> là <b><code>char</code> (1B)</b>!</td></tr>
+                <tr><td><code>N a = 1; N c = a;</code></td><td><code>c = a</code> gọi Copy Ctor ngầm định (<b>không in</b>)</td></tr>
+                <tr><td><code>5 + a</code> (khi <code>operator+</code> là thành viên)</td><td><b>Lỗi biên dịch</b> (phải dùng <code>friend operator+</code>)</td></tr>
+                <tr><td><code>void show(const P &amp;p) { p.get(); }</code></td><td><b>Lỗi biên dịch</b> nếu <code>get()</code> thiếu <code>const</code>!</td></tr>
+                <tr><td><code>struct { double d; char c; }</code></td><td><code>sizeof = <b>16</b></code> (có 7 byte tail padding cuối!)</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="sheet-footer">
+      <span>ET2031 – Kỹ thuật lập trình C/C++ (HUST · Trường Điện – Điện tử · Slide llethi)</span>
+      <span>Trang 6 / 6</span>
+    </div>
+  </section>
+
+</body>
+</html>
