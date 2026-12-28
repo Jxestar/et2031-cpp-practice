@@ -780,6 +780,253 @@ a:hover { text-decoration: underline; }
   border-color: var(--danger);
 }
 
+.opt-btn.eliminated {
+  opacity: 0.45;
+  border-style: dashed;
+  background: var(--bg-muted);
+}
+.opt-btn.eliminated .opt-text {
+  text-decoration: line-through;
+}
+.opt-elim-tag {
+  margin-left: auto;
+  font-size: 0.7rem;
+  font-weight: 700;
+  padding: 0.12rem 0.45rem;
+  border-radius: 999px;
+  background: var(--bg-hover);
+  color: var(--text-muted);
+  white-space: nowrap;
+  text-decoration: none !important;
+}
+
+/* Progressive Slide Hint Box */
+.btn-hint {
+  background: var(--warn-soft);
+  border-color: var(--warn-border);
+  color: var(--warn);
+}
+.btn-hint:hover { filter: brightness(0.96); }
+
+.hint-box {
+  margin-top: 1.05rem;
+  border-radius: 12px;
+  border: 1.5px solid var(--indigo-border);
+  background: var(--bg-elev);
+  overflow: hidden;
+  box-shadow: var(--shadow-sm);
+}
+
+.hint-header {
+  padding: 0.7rem 1.05rem;
+  background: var(--indigo-soft);
+  border-bottom: 1px solid var(--indigo-border);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+}
+
+.hint-title-wrap {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  flex-wrap: wrap;
+}
+.hint-title {
+  font-weight: 800;
+  font-size: 0.9rem;
+  color: var(--indigo);
+}
+
+.hint-step-pills {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+}
+.hint-step-pill {
+  font-size: 0.72rem;
+  font-weight: 700;
+  padding: 0.18rem 0.52rem;
+  border-radius: 999px;
+  border: 1px solid var(--indigo-border);
+  background: var(--bg-elev);
+  color: var(--text-muted);
+  cursor: pointer;
+  transition: all 0.12s ease;
+}
+.hint-step-pill:hover { border-color: var(--indigo); color: var(--indigo); }
+.hint-step-pill.active {
+  background: var(--indigo);
+  border-color: var(--indigo);
+  color: #fff;
+}
+.hint-step-pill.unlocked {
+  background: var(--bg-elev);
+  color: var(--indigo);
+  border-color: var(--indigo);
+}
+
+.hint-body {
+  padding: 1rem 1.15rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.9rem;
+  font-size: 0.89rem;
+}
+
+.hint-footer {
+  padding: 0.72rem 1.15rem;
+  background: var(--bg-muted);
+  border-top: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.65rem;
+  flex-wrap: wrap;
+}
+
+.hint-elim-banner {
+  background: var(--success-soft);
+  border: 1px solid var(--success-border);
+  border-radius: 9px;
+  padding: 0.65rem 0.85rem;
+  font-size: 0.86rem;
+  color: var(--text);
+}
+.hint-elim-banner strong { color: var(--success); }
+
+/* Slide Citation Cards (used in Hint Box, Explanation Box & Slide Modal) */
+.slide-cit-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+}
+
+.slide-cit-card {
+  background: var(--bg-muted);
+  border: 1px solid var(--border-strong);
+  border-left: 3.5px solid var(--indigo);
+  border-radius: 10px;
+  padding: 0.75rem 0.9rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+}
+
+.exp-box .slide-cit-card {
+  background: var(--bg-elev);
+}
+
+.slide-cit-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+.slide-cit-topic {
+  font-weight: 700;
+  font-size: 0.88rem;
+  color: var(--text);
+}
+
+.slide-cit-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  flex-wrap: wrap;
+}
+
+.slide-cit-pdf {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  font-size: 0.74rem;
+  font-weight: 600;
+  padding: 0.18rem 0.52rem;
+  border-radius: 999px;
+  background: var(--bg-elev);
+  border: 1px solid var(--border-strong);
+  color: var(--text-secondary);
+  text-decoration: none;
+}
+.slide-cit-pdf:hover {
+  border-color: var(--indigo);
+  color: var(--indigo);
+  text-decoration: none;
+}
+
+.slide-cit-quote {
+  margin: 0;
+  padding: 0.45rem 0.75rem;
+  border-left: 2.5px solid var(--border-strong);
+  background: var(--bg-elev);
+  border-radius: 0 7px 7px 0;
+  font-size: 0.84rem;
+  color: var(--text-secondary);
+  font-style: italic;
+}
+.exp-box .slide-cit-quote {
+  background: var(--bg-muted);
+}
+
+.slide-cit-rule {
+  font-size: 0.85rem;
+  color: var(--text);
+}
+.slide-cit-rule strong { color: var(--indigo); }
+
+.slide-cit-code {
+  margin: 0.15rem 0 0;
+  padding: 0.5rem 0.75rem;
+  border-radius: 8px;
+  background: var(--code-bg);
+  color: var(--code-text);
+  font-family: var(--font-mono);
+  font-size: 0.8rem;
+  line-height: 1.5;
+  overflow-x: auto;
+  white-space: pre;
+}
+
+.slide-ext-note {
+  background: var(--indigo-soft);
+  border: 1px dashed var(--indigo-border);
+  border-radius: 9px;
+  padding: 0.58rem 0.82rem;
+  font-size: 0.83rem;
+  color: var(--text-secondary);
+}
+.slide-ext-note strong { color: var(--indigo); }
+
+.modal-cit-banner {
+  background: var(--indigo-soft);
+  border: 1.5px solid var(--indigo-border);
+  border-radius: 12px;
+  padding: 0.9rem 1.05rem;
+  margin-bottom: 1.1rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+.modal-cit-banner-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+.modal-cit-kicker {
+  font-size: 0.74rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--indigo);
+}
+
 /* Explanation Panel */
 .exp-box {
   margin-top: 1.15rem;

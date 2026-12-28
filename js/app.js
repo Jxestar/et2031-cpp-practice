@@ -2,6 +2,7 @@
 (function () {
   const META = window.ET2031_META;
   const QUESTIONS = window.ET2031_QUESTIONS;
+  const SLIDE_HINTS = window.ET2031_SLIDE_HINTS;
   const Q_MAP = new Map(QUESTIONS.map((q) => [q.id, q]));
   const STORAGE_KEY = "et2031_hust_state_v1";
 
@@ -17,7 +18,8 @@
     diff: "all",
     status: "all",
     showAllExp: false,
-    expandedIds: new Set()
+    expandedIds: new Set(),
+    hintIds: new Set()
   };
 
   // Active Practice / Exam session
@@ -163,6 +165,7 @@
       index: 0,
       answers: {}, // { [qId]: 'A'|'B'|'C'|'D' }
       revealed: {}, // for practice manual reveal
+      hints: {}, // { [qId]: 0 | 1 | 2 | 3 } progressive slide hint level
       submitted: false,
       reviewOnlyWrong: false,
       startedAt: Date.now(),
@@ -358,7 +361,7 @@
         <div>
           <span class="hero-kicker">ĐẠI HỌC BÁCH KHOA HÀ NỘI · TRƯỜNG ĐIỆN – ĐIỆN TỬ</span>
           <h1>Ôn luyện Kỹ thuật lập trình C/C++ (ET2031)</h1>
-          <p>Trọn bộ <strong>320 câu trắc nghiệm</strong> (8 phần × 40 câu) kèm đáp án chuẩn kiểm chứng bằng g++ 13 &amp; clang 18, hướng tư duy từng bước, cảnh báo bẫy và liên kết trực tiếp <strong>Slide bài giảng llethi</strong> trên lớp.</p>
+          <p>Trọn bộ <strong>320 câu trắc nghiệm</strong> (8 phần × 40 câu) kèm đáp án chuẩn kiểm chứng bằng g++ 13 &amp; clang 18, <strong>gợi ý câu trả lời 3 mức trích dẫn trực tiếp Slide <code>llethi</code></strong>, hướng tư duy từng bước và cảnh báo bẫy.</p>
           <div class="hero-actions">
             <button type="button" class="hero-btn-main" id="btnStartMock">⚡ Làm đề thi thử HUST (40 câu / 75p)</button>
             <button type="button" class="hero-btn-ghost" data-goto-view="slides">📘 Xem tóm tắt Slide llethi</button>
@@ -441,10 +444,129 @@
     `;
   }
 
+  function renderInlineCode(text) {
+    // Safely render inline `code` spans while escaping HTML
+    const safe = esc(text);
+    return safe.replace(/`([^`]+)`/g, "<code>$1</code>");
+  }
+
+  function renderSlideCitationCards(q, { compact = false } = {}) {
+    if (!SLIDE_HINTS) return "";
+    const { citations, extensionNote } = SLIDE_HINTS.resolveSlideCitations(q);
+    if (!citations || citations.length === 0) return "";
+
+    return `
+      <div class="slide-cit-list">
+        ${citations.map((cit) => {
+          const pdfUrl = SLIDE_HINTS.getSlideFileUrl(cit.slideId, cit.pdfPage);
+          const pageBadge = cit.pdfPage ? `Slide ${cit.slideId} · tr. ${cit.pdfPage}` : cit.pageLabel;
+          return `
+            <div class="slide-cit-card">
+              <div class="slide-cit-head">
+                <span class="slide-cit-topic">📘 ${esc(cit.title)}</span>
+                <span class="slide-cit-actions">
+                  <button type="button" class="pill pill-slide" data-open-slide="${cit.slideId}" data-cit-id="${cit.id}" data-pdf-page="${cit.pdfPage || ""}" title="Xem tóm tắt trích dẫn từ ${esc(pageBadge)}">
+                    ${esc(pageBadge)}
+                  </button>
+                  <a class="slide-cit-pdf" href="${pdfUrl}" target="_blank" rel="noopener" title="Mở file PDF Slide ${cit.slideId} tại trang ${cit.pdfPage}">
+                    📄 Trang ${cit.pdfPage} PDF ↗
+                  </a>
+                </span>
+              </div>
+              <blockquote class="slide-cit-quote">“${esc(cit.quote)}” — <span>Slide ${cit.slideId} (llethi), tr. ${cit.pdfPage}</span></blockquote>
+              <div class="slide-cit-rule"><strong>🎯 Áp dụng:</strong> ${renderInlineCode(cit.rule)}</div>
+              ${!compact && cit.code ? `<pre class="slide-cit-code">${esc(cit.code)}</pre>` : ""}
+            </div>
+          `;
+        }).join("")}
+        ${extensionNote ? `
+          <div class="slide-ext-note">
+            <strong>🧩 Liên hệ kiến thức mở rộng:</strong> ${renderInlineCode(extensionNote)}
+          </div>
+        ` : ""}
+      </div>
+    `;
+  }
+
+  function renderHintBox(q, level) {
+    if (!SLIDE_HINTS || !level) return "";
+    const thinking = SLIDE_HINTS.getThinkingHint(q);
+    const eliminated = level >= 3 ? SLIDE_HINTS.getEliminatedOptions(q) : [];
+    const remaining = ["A", "B", "C", "D"].filter((k) => !eliminated.includes(k));
+
+    const steps = [
+      { n: 1, label: "1. Trích dẫn Slide" },
+      { n: 2, label: "2. Tư duy & Bẫy" },
+      { n: 3, label: "3. Loại trừ 50/50" }
+    ];
+
+    return `
+      <div class="hint-box" role="region" aria-label="Gợi ý câu trả lời từ Slide">
+        <div class="hint-header">
+          <div class="hint-title-wrap">
+            <span class="hint-title">💡 Gợi ý câu trả lời từ Slide llethi</span>
+            <div class="hint-step-pills" role="group" aria-label="Mức độ gợi ý">
+              ${steps.map((st) => {
+                const cls = st.n === level ? "active" : (st.n < level ? "unlocked" : "");
+                return `<button type="button" class="hint-step-pill ${cls}" data-hint-level="${st.n}">${st.label}</button>`;
+              }).join("")}
+            </div>
+          </div>
+          <button type="button" class="icon-btn" id="btnHintClose" style="width:28px;height:28px;font-size:0.82rem;" title="Ẩn gợi ý">✕</button>
+        </div>
+
+        <div class="hint-body">
+          <div>
+            <div class="exp-section-title">📚 Trích dẫn kiến thức liên quan từ Slide trên lớp</div>
+            ${renderSlideCitationCards(q, { compact: false })}
+          </div>
+
+          ${thinking.term ? `
+            <div class="exp-term">
+              <strong>📖 Thuật ngữ – ${esc(thinking.term.name)}:</strong> ${esc(thinking.term.desc)}
+            </div>
+          ` : ""}
+
+          ${level >= 2 ? `
+            <div>
+              <div class="exp-section-title">🧭 Hướng tư duy (chưa lộ đáp án)</div>
+              <div>${esc(thinking.summary)}</div>
+            </div>
+            ${thinking.trap ? `
+              <div class="exp-trap">
+                <strong>⚠️ Bẫy cần tránh:</strong> ${esc(thinking.trap)}
+              </div>
+            ` : ""}
+          ` : ""}
+
+          ${level >= 3 ? `
+            <div class="hint-elim-banner">
+              <strong>✂️ Gợi ý loại trừ 50/50:</strong> Đã gạch mờ 2 phương án nhiễu (<strong>${eliminated.join(", ")}</strong>) ở phía trên.
+              Hãy đối chiếu quy tắc trích dẫn từ Slide để chọn giữa <strong>${remaining.join(" và ")}</strong>!
+            </div>
+          ` : ""}
+        </div>
+
+        <div class="hint-footer">
+          <div style="display:flex;gap:0.5rem;flex-wrap:wrap;">
+            ${level < 3 ? `
+              <button type="button" class="btn btn-sm btn-indigo" id="btnHintNext">
+                ${level === 1 ? "Mở mức 2: Hướng tư duy & Bẫy →" : "Mở mức 3: Loại trừ 50/50 →"} (H)
+              </button>
+            ` : `<span style="font-size:0.8rem;color:var(--text-muted);font-weight:600;">✓ Đã mở đủ 3 mức gợi ý — hãy tự chọn đáp án phía trên!</span>`}
+          </div>
+          <button type="button" class="btn btn-sm" id="btnRevealExpFromHint">👁 Xem đáp án &amp; lời giải (E)</button>
+        </div>
+      </div>
+    `;
+  }
+
   function renderExplanationBox(q, chosen, showBanner = true) {
     const exp = q.explanation;
     const isCorrect = chosen && chosen === q.answer;
     const slideId = guessSlideId(q);
+    const resolved = SLIDE_HINTS ? SLIDE_HINTS.resolveSlideCitations(q) : { citations: [] };
+    const firstCit = resolved.citations[0];
     let bannerClass = "is-neutral";
     let bannerText = `Đáp án đúng: ${q.answer}. ${esc(q.options[q.answer])}`;
     if (chosen) {
@@ -462,7 +584,9 @@
         ${showBanner ? `
           <div class="exp-banner ${bannerClass}">
             <span>${bannerText}</span>
-            <button type="button" class="pill pill-slide" data-open-slide="${slideId}">📘 Xem Slide ${slideId}</button>
+            <button type="button" class="pill pill-slide" data-open-slide="${firstCit ? firstCit.slideId : slideId}" ${firstCit ? `data-cit-id="${firstCit.id}" data-pdf-page="${firstCit.pdfPage || ""}"` : ""}>
+              📘 ${firstCit ? `Xem Slide ${firstCit.slideId} (tr. ${firstCit.pdfPage})` : `Xem Slide ${slideId}`}
+            </button>
           </div>
         ` : ""}
         <div class="exp-content">
@@ -486,9 +610,15 @@
               <strong>📖 Thuật ngữ – ${esc(exp.term.name)}:</strong> ${esc(exp.term.desc)}
             </div>
           ` : ""}
+          ${resolved.citations.length > 0 ? `
+            <div>
+              <div class="exp-section-title">📚 Trích dẫn kiến thức từ Slide bài giảng (llethi)</div>
+              ${renderSlideCitationCards(q, { compact: true })}
+            </div>
+          ` : ""}
           <div class="exp-footer">
             <span>${exp.source ? `📌 Nguồn: ${esc(exp.source)}` : `📌 Bộ đề luyện ET2031 – Phần ${META.parts[q.part - 1].roman}`}</span>
-            <span>🎓 Slide liên quan: <button type="button" class="pill pill-slide" data-open-slide="${slideId}">${esc(exp.slideRef || ("Slide " + slideId))}</button></span>
+            <span>🎓 Tham chiếu gốc: <button type="button" class="pill pill-slide" data-open-slide="${firstCit ? firstCit.slideId : slideId}" ${firstCit ? `data-cit-id="${firstCit.id}" data-pdf-page="${firstCit.pdfPage || ""}"` : ""}>${esc(exp.slideRef || ("Slide " + slideId))}</button></span>
           </div>
         </div>
       </div>
@@ -519,6 +649,8 @@
     const partMeta = META.parts[q.part - 1];
     const chosen = session.answers[q.id];
     const showResult = session.mode === "practice" ? (Boolean(chosen) || Boolean(session.revealed[q.id])) : session.submitted;
+    const hintLevel = (session.mode === "practice" && !showResult) ? (session.hints[q.id] || 0) : 0;
+    const eliminatedOpts = (hintLevel >= 3 && SLIDE_HINTS) ? SLIDE_HINTS.getEliminatedOptions(q) : [];
     const bookmarked = isBookmarked(q.id);
 
     // Check if options are long prose -> single column
@@ -565,17 +697,21 @@
 
     const optionsHtml = ["A", "B", "C", "D"].map((letter) => {
       let cls = "opt-btn";
+      const isElim = !showResult && eliminatedOpts.includes(letter);
       if (showResult) {
         if (letter === q.answer) cls += " correct";
         else if (letter === chosen) cls += " wrong";
       } else if (letter === chosen) {
         cls += " selected";
+      } else if (isElim) {
+        cls += " eliminated";
       }
       const isProse = q.options[letter].length > 26 || /[àáảãạăằắẳẵặâầấẩẫậèéẻẽẹêềếểễệìíỉĩịòóỏõọôồốổỗộơờớởỡợùúủũụưừứửữựỳýỷỹỵđ]/i.test(q.options[letter]);
       return `
         <button type="button" class="${cls}" data-choose="${letter}" ${session.mode === "exam" && session.submitted ? "disabled" : ""}>
           <span class="opt-key">${letter}</span>
           <span class="opt-text ${isProse ? "prose" : ""}">${esc(q.options[letter])}</span>
+          ${isElim ? `<span class="opt-elim-tag">Loại trừ</span>` : ""}
         </button>
       `;
     }).join("");
@@ -631,6 +767,11 @@
                 ${q.hard ? `<span class="pill pill-hard">★ Câu khó</span>` : ""}
               </div>
               <div class="q-badges">
+                ${session.mode === "practice" && !showResult ? `
+                  <button type="button" class="btn btn-sm btn-hint" id="btnHintSlide" title="Mở gợi ý trích dẫn kiến thức từ Slide llethi (Phím H)">
+                    ${hintLevel === 0 ? "💡 Gợi ý từ Slide (H)" : (hintLevel < 3 ? `💡 Gợi ý thêm (${hintLevel}/3)` : "💡 Đang xem gợi ý (3/3)")}
+                  </button>
+                ` : ""}
                 ${session.mode === "practice" && !chosen ? `
                   <button type="button" class="btn btn-sm" id="btnRevealExp">${session.revealed[q.id] ? "Ẩn lời giải" : "👁 Xem lời giải (E)"}</button>
                 ` : ""}
@@ -648,6 +789,8 @@
               ${optionsHtml}
             </div>
 
+            ${!showResult && hintLevel > 0 ? renderHintBox(q, hintLevel) : ""}
+
             ${showResult ? renderExplanationBox(q, chosen, true) : ""}
 
             <div class="q-nav-footer">
@@ -657,7 +800,7 @@
                 <span><kbd>A</kbd>-<kbd>D</kbd> Chọn</span>
                 <span><kbd>←</kbd><kbd>→</kbd> Chuyển câu</span>
                 <span><kbd>F</kbd> Đánh dấu</span>
-                ${session.mode === "practice" ? `<span><kbd>E</kbd> Giải thích</span>` : ""}
+                ${session.mode === "practice" ? `<span><kbd>H</kbd> Gợi ý Slide</span><span><kbd>E</kbd> Giải thích</span>` : ""}
               </div>
               <button type="button" class="btn btn-primary" id="btnNextQ" ${session.index >= activeQuestions.length - 1 ? "disabled" : ""}>Câu tiếp →</button>
             </div>
@@ -702,7 +845,8 @@
           q.explanation.steps.join(" "),
           q.explanation.trap || "",
           q.explanation.term ? q.explanation.term.name + " " + q.explanation.term.desc : "",
-          q.explanation.source || ""
+          q.explanation.source || "",
+          q.explanation.slideRef || ""
         ].join(" ").toLowerCase();
         if (!hay.includes(kw)) return false;
       }
@@ -760,6 +904,7 @@
             const p = META.parts[q.part - 1];
             const rec = store.records[q.id];
             const isOpen = bankState.showAllExp || bankState.expandedIds.has(q.id);
+            const isHintOpen = !isOpen && bankState.hintIds.has(q.id);
             const bm = isBookmarked(q.id);
             return `
               <article class="card bank-card">
@@ -770,6 +915,7 @@
                     ${rec ? (rec.correct ? `<span class="pill pill-success">✓ Đã đúng</span>` : `<span class="pill pill-danger">✗ Từng sai</span>`) : ""}
                   </div>
                   <div class="q-badges">
+                    ${!isOpen ? `<button type="button" class="btn btn-sm btn-hint" data-toggle-bank-hint="${q.id}">${isHintOpen ? "Ẩn gợi ý Slide" : "💡 Gợi ý từ Slide"}</button>` : ""}
                     <button type="button" class="btn btn-sm" data-toggle-bank-exp="${q.id}">${isOpen ? "Ẩn lời giải" : "Xem đáp án & giải thích"}</button>
                     <button type="button" class="btn btn-sm ${bm ? "btn-soft-primary" : ""}" data-bookmark="${q.id}">${bm ? "🔖" : "☆"}</button>
                   </div>
@@ -782,6 +928,20 @@
                     return `<div class="${cls}" style="cursor:default;"><span class="opt-key">${k}</span><span class="opt-text prose">${esc(q.options[k])}</span></div>`;
                   }).join("")}
                 </div>
+                ${isHintOpen ? `
+                  <div class="hint-box" style="margin-top:0.75rem;">
+                    <div class="hint-header">
+                      <span class="hint-title">💡 Gợi ý trích dẫn từ Slide llethi (chưa lộ đáp án)</span>
+                    </div>
+                    <div class="hint-body">
+                      ${renderSlideCitationCards(q, { compact: false })}
+                      <div>
+                        <div class="exp-section-title">🧭 Hướng tư duy</div>
+                        <div>${esc(SLIDE_HINTS ? SLIDE_HINTS.getThinkingHint(q).summary : q.explanation.summary)}</div>
+                      </div>
+                    </div>
+                  </div>
+                ` : ""}
                 ${isOpen ? renderExplanationBox(q, null, true) : ""}
               </article>
             `;
@@ -984,11 +1144,28 @@
 
   // ==================== MODAL ====================
 
-  function openSlideModal(slideId) {
+  function openSlideModal(slideId, citId = "", pdfPage = "") {
     const slide = getSlideById(slideId);
-    document.getElementById("slideModalKicker").textContent = `SLIDE CHÍNH TRÊN LỚP · LLETHI · ${slide.code}`;
+    const cit = citId && SLIDE_HINTS ? SLIDE_HINTS.getCitationById(citId) : null;
+    const pageNum = Number(pdfPage) || (cit && cit.pdfPage) || "";
+    const pageUrl = pageNum ? `${slide.file}#page=${pageNum}` : slide.file;
+
+    const citBannerHtml = cit ? `
+      <div class="modal-cit-banner">
+        <div class="modal-cit-banner-head">
+          <span class="modal-cit-kicker">📌 Đang trích dẫn · Slide ${slide.code}${pageNum ? ` · Trang ${pageNum}` : ""}</span>
+          <a class="btn btn-indigo btn-sm" href="${pageUrl}" target="_blank" rel="noopener">📄 Mở PDF đúng trang ${pageNum || 1} ↗</a>
+        </div>
+        <strong style="font-size:0.95rem;">${esc(cit.title)}</strong>
+        <blockquote class="slide-cit-quote" style="background:var(--bg-elev);">“${esc(cit.quote)}”</blockquote>
+        <div class="slide-cit-rule"><strong>🎯 Quy tắc áp dụng:</strong> ${renderInlineCode(cit.rule)}</div>
+        ${cit.code ? `<pre class="slide-cit-code">${esc(cit.code)}</pre>` : ""}
+      </div>
+    ` : "";
+
+    document.getElementById("slideModalKicker").textContent = `SLIDE CHÍNH TRÊN LỚP · LLETHI · ${slide.code}${pageNum ? ` · TRANG ${pageNum}` : ""}`;
     document.getElementById("slideModalTitle").textContent = slide.title;
-    document.getElementById("slideModalBody").innerHTML = renderSlideContent(slide);
+    document.getElementById("slideModalBody").innerHTML = citBannerHtml + renderSlideContent(slide);
     document.getElementById("slideModal").classList.remove("hidden");
   }
 
@@ -1022,7 +1199,11 @@
     // Open slide modal
     const openSlideBtn = target.closest("[data-open-slide]");
     if (openSlideBtn) {
-      openSlideModal(openSlideBtn.dataset.openSlide);
+      openSlideModal(
+        openSlideBtn.dataset.openSlide,
+        openSlideBtn.dataset.citId || "",
+        openSlideBtn.dataset.pdfPage || ""
+      );
       return;
     }
 
@@ -1192,9 +1373,37 @@
       return;
     }
 
-    if (target.closest("#btnRevealExp") && session) {
+    if (target.closest("#btnRevealExp, #btnRevealExpFromHint") && session) {
       const q = session.questions[session.index];
       session.revealed[q.id] = !session.revealed[q.id];
+      render();
+      return;
+    }
+
+    // Progressive Slide Hint controls in Practice Workspace
+    if (target.closest("#btnHintSlide, #btnHintNext") && session && session.mode === "practice") {
+      const q = session.questions[session.index];
+      const cur = session.hints[q.id] || 0;
+      if (cur < 3) {
+        session.hints[q.id] = cur + 1;
+        render();
+      } else {
+        showToast("Đã mở đủ 3 mức gợi ý từ Slide — hãy chọn đáp án hoặc bấm E xem lời giải");
+      }
+      return;
+    }
+
+    const hintLvlBtn = target.closest("[data-hint-level]");
+    if (hintLvlBtn && session && session.mode === "practice") {
+      const q = session.questions[session.index];
+      session.hints[q.id] = Number(hintLvlBtn.dataset.hintLevel);
+      render();
+      return;
+    }
+
+    if (target.closest("#btnHintClose") && session) {
+      const q = session.questions[session.index];
+      session.hints[q.id] = 0;
       render();
       return;
     }
@@ -1230,6 +1439,15 @@
     }
 
     // Bank interactions
+    const toggleBankHintBtn = target.closest("[data-toggle-bank-hint]");
+    if (toggleBankHintBtn) {
+      const qId = toggleBankHintBtn.dataset.toggleBankHint;
+      if (bankState.hintIds.has(qId)) bankState.hintIds.delete(qId);
+      else bankState.hintIds.add(qId);
+      render();
+      return;
+    }
+
     const toggleExpBtn = target.closest("[data-toggle-bank-exp]");
     if (toggleExpBtn) {
       const qId = toggleExpBtn.dataset.toggleBankExp;
@@ -1316,6 +1534,16 @@
     } else if (k === "f") {
       toggleBookmark(q.id);
       render();
+    } else if (k === "h" && session.mode === "practice") {
+      if (!session.answers[q.id] && !session.revealed[q.id]) {
+        const cur = session.hints[q.id] || 0;
+        if (cur < 3) {
+          session.hints[q.id] = cur + 1;
+          render();
+        } else {
+          showToast("Đã mở đủ 3 mức gợi ý từ Slide (bấm E để xem lời giải đầy đủ)");
+        }
+      }
     } else if (k === "e" && session.mode === "practice") {
       session.revealed[q.id] = !session.revealed[q.id];
       render();
