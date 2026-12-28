@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ET2031 – Ôn luyện Kỹ thuật lập trình C/C++ (HUST)</title>
+  <link rel="stylesheet" href="css/styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand" id="brandHome" role="button" tabindex="0" title="Về trang Tổng quan">
+        <div class="brand-badge">ET2031</div>
+        <div class="brand-text">
+          <span class="brand-title">Ôn luyện C/C++ · HUST</span>
+          <span class="brand-sub">320 câu trắc nghiệm · Slide llethi · Giải thích chi tiết</span>
+        </div>
+      </div>
+
+      <nav class="nav-tabs" aria-label="Điều hướng chính">
+        <button class="nav-btn active" data-view="dashboard">Tổng quan</button>
+        <button class="nav-btn" data-view="workspace">Luyện tập</button>
+        <button class="nav-btn" data-view="bank">Ngân hàng 320 câu</button>
+        <button class="nav-btn" data-view="slides">Slide llethi</button>
+        <button class="nav-btn" data-view="analytics">Phân tích &amp; Lộ trình</button>
+      </nav>
+
+      <div class="topbar-actions">
+        <button id="themeToggle" class="icon-btn" title="Chuyển chế độ Sáng / Tối" aria-label="Chuyển chế độ Sáng / Tối">
+          <span id="themeIcon">🌙</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main id="appRoot" class="app-main">
+    <!-- Rendered dynamically by js/app.js -->
+  </main>
+
+  <!-- Slide quick-reference modal -->
+  <div id="slideModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="slideModalTitle">
+    <div class="modal-card">
+      <div class="modal-header">
+        <div>
+          <span class="modal-kicker" id="slideModalKicker">SLIDE TRÊN LỚP · LLETHI</span>
+          <h3 id="slideModalTitle">Slide</h3>
+        </div>
+        <button class="icon-btn" id="closeSlideModal" aria-label="Đóng">✕</button>
+      </div>
+      <div class="modal-body" id="slideModalBody"></div>
+    </div>
+  </div>
+
+  <!-- Toast notification -->
+  <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+
+  <!-- Data scripts (classic scripts so file:// works without CORS issues) -->
+  <script src="js/data/meta.js"></script>
+  <script src="js/data/part1.js"></script>
+  <script src="js/data/part2.js"></script>
+  <script src="js/data/part3.js"></script>
+  <script src="js/data/part4.js"></script>
+  <script src="js/data/part5.js"></script>
+  <script src="js/data/part6.js"></script>
+  <script src="js/data/part7.js"></script>
+  <script src="js/data/part8.js"></script>
+  <script src="js/highlight.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>

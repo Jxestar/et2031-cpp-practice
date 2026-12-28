@@ -1,0 +1,1343 @@
+// ET2031 C/C++ Practice Web App
+(function () {
+  const META = window.ET2031_META;
+  const QUESTIONS = window.ET2031_QUESTIONS;
+  const Q_MAP = new Map(QUESTIONS.map((q) => [q.id, q]));
+  const STORAGE_KEY = "et2031_hust_state_v1";
+
+  // Persistent state
+  let store = loadStore();
+
+  // Ephemeral UI state
+  let currentView = "dashboard"; // dashboard | workspace | bank | slides | analytics
+  let activeSlideId = "C4";
+  let bankState = {
+    search: "",
+    part: "all",
+    diff: "all",
+    status: "all",
+    showAllExp: false,
+    expandedIds: new Set()
+  };
+
+  // Active Practice / Exam session
+  let session = null;
+  let timerHandle = null;
+
+  function defaultStore() {
+    return {
+      theme: "light",
+      // Per-question best/last attempt in practice: { [qId]: { chosen, correct, attempts } }
+      records: {},
+      bookmarks: [],
+      roadmapDone: [],
+      examHistory: [] // { title, score, total, durationSec, date }
+    };
+  }
+
+  function loadStore() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (!raw) return defaultStore();
+      return Object.assign(defaultStore(), JSON.parse(raw));
+    } catch {
+      return defaultStore();
+    }
+  }
+
+  function saveStore() {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(store));
+    } catch {
+      // ignore quota errors
+    }
+  }
+
+  function esc(str) {
+    return window.CppHighlight.esc(String(str ?? ""));
+  }
+
+  function showToast(msg) {
+    const el = document.getElementById("toast");
+    el.textContent = msg;
+    el.classList.remove("hidden");
+    clearTimeout(showToast._t);
+    showToast._t = setTimeout(() => el.classList.add("hidden"), 2300);
+  }
+
+  function applyTheme() {
+    document.documentElement.setAttribute("data-theme", store.theme);
+    const icon = document.getElementById("themeIcon");
+    if (icon) icon.textContent = store.theme === "dark" ? "☀️" : "🌙";
+  }
+
+  function toggleTheme() {
+    store.theme = store.theme === "dark" ? "light" : "dark";
+    saveStore();
+    applyTheme();
+  }
+
+  function isBookmarked(qId) {
+    return store.bookmarks.includes(qId);
+  }
+
+  function toggleBookmark(qId) {
+    const idx = store.bookmarks.indexOf(qId);
+    if (idx === -1) {
+      store.bookmarks.push(qId);
+      showToast("Đã đánh dấu câu hỏi");
+    } else {
+      store.bookmarks.splice(idx, 1);
+      showToast("Đã bỏ đánh dấu");
+    }
+    saveStore();
+  }
+
+  function getStats() {
+    const records = store.records;
+    const total = QUESTIONS.length;
+    let answered = 0;
+    let correct = 0;
+    let wrong = 0;
+    let hardSolved = 0;
+    const hardTotal = QUESTIONS.filter((q) => q.hard).length;
+
+    for (const q of QUESTIONS) {
+      const r = records[q.id];
+      if (r) {
+        answered++;
+        if (r.correct) {
+          correct++;
+          if (q.hard) hardSolved++;
+        } else {
+          wrong++;
+        }
+      }
+    }
+    return { total, answered, correct, wrong, hardSolved, hardTotal };
+  }
+
+  function getPartStats(partId) {
+    const pqs = QUESTIONS.filter((q) => q.part === partId);
+    let answered = 0, correct = 0;
+    for (const q of pqs) {
+      const r = store.records[q.id];
+      if (r) {
+        answered++;
+        if (r.correct) correct++;
+      }
+    }
+    return { total: pqs.length, answered, correct };
+  }
+
+  function getSlideById(id) {
+    return META.slides.find((s) => s.id === id) || META.slides[0];
+  }
+
+  function guessSlideId(q) {
+    const ref = (q.explanation && q.explanation.slideRef) || "";
+    const m = ref.match(/\b(C[012457])\b/);
+    if (m) return m[1];
+    const partMeta = META.parts.find((p) => p.id === q.part);
+    return (partMeta && partMeta.slideIds[0]) || "C4";
+  }
+
+  // Session Management
+  function stopTimer() {
+    if (timerHandle) {
+      clearInterval(timerHandle);
+      timerHandle = null;
+    }
+  }
+
+  function startSession({ title, mode, questions, durationMin = 75 }) {
+    stopTimer();
+    if (!questions || questions.length === 0) {
+      showToast("Không có câu hỏi nào phù hợp!");
+      return;
+    }
+    session = {
+      title,
+      mode, // 'practice' | 'exam'
+      questions,
+      index: 0,
+      answers: {}, // { [qId]: 'A'|'B'|'C'|'D' }
+      revealed: {}, // for practice manual reveal
+      submitted: false,
+      reviewOnlyWrong: false,
+      startedAt: Date.now(),
+      durationSec: durationMin * 60,
+      remainingSec: durationMin * 60
+    };
+
+    if (mode === "exam") {
+      timerHandle = setInterval(() => {
+        if (!session || session.submitted) {
+          stopTimer();
+          return;
+        }
+        session.remainingSec--;
+        const badge = document.getElementById("examTimer");
+        if (badge) {
+          badge.textContent = "⏱ " + formatTime(session.remainingSec);
+          if (session.remainingSec <= 600) badge.classList.add("urgent");
+        }
+        if (session.remainingSec <= 0) {
+          submitExam(true);
+        }
+      }, 1000);
+    }
+
+    switchView("workspace");
+  }
+
+  function startHustMockExam() {
+    // Draw 40 weighted questions following real HUST ET2031 exam distribution
+    const picked = [];
+    for (const part of META.parts) {
+      const pool = QUESTIONS.filter((q) => q.part === part.id).slice();
+      shuffle(pool);
+      picked.push(...pool.slice(0, part.examWeight));
+    }
+    shuffle(picked);
+    startSession({
+      title: "Đề thi thử tổng hợp HUST ET2031 (40 câu theo tỉ lệ đề thật)",
+      mode: "exam",
+      questions: picked,
+      durationMin: 75
+    });
+  }
+
+  function shuffle(arr) {
+    for (let i = arr.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [arr[i], arr[j]] = [arr[j], arr[i]];
+    }
+    return arr;
+  }
+
+  function formatTime(sec) {
+    const s = Math.max(0, sec);
+    const m = Math.floor(s / 60);
+    const r = s % 60;
+    return `${String(m).padStart(2, "0")}:${String(r).padStart(2, "0")}`;
+  }
+
+  function recordAnswer(q, letter) {
+    const isCorrect = letter === q.answer;
+    const prev = store.records[q.id];
+    store.records[q.id] = {
+      chosen: letter,
+      correct: isCorrect,
+      attempts: (prev ? prev.attempts : 0) + 1
+    };
+    saveStore();
+  }
+
+  function submitExam(auto = false) {
+    if (!session || session.submitted) return;
+    const unanswered = session.questions.filter((q) => !session.answers[q.id]).length;
+    if (!auto && unanswered > 0) {
+      const ok = confirm(`Bạn còn ${unanswered} câu chưa chọn đáp án. Bạn có chắc muốn nộp bài ngay?`);
+      if (!ok) return;
+    }
+    stopTimer();
+    session.submitted = true;
+    session.elapsedSec = Math.round((Date.now() - session.startedAt) / 1000);
+
+    let score = 0;
+    for (const q of session.questions) {
+      const chosen = session.answers[q.id];
+      if (chosen) {
+        recordAnswer(q, chosen);
+        if (chosen === q.answer) score++;
+      }
+    }
+
+    store.examHistory.unshift({
+      title: session.title,
+      score,
+      total: session.questions.length,
+      durationSec: session.elapsedSec,
+      date: new Date().toLocaleString("vi-VN")
+    });
+    if (store.examHistory.length > 20) store.examHistory.length = 20;
+    saveStore();
+
+    if (auto) showToast("Hết giờ làm bài! Đã tự động chấm điểm.");
+    render();
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+
+  function switchView(view) {
+    currentView = view;
+    document.querySelectorAll(".nav-btn").forEach((btn) => {
+      btn.classList.toggle("active", btn.dataset.view === view);
+    });
+    render();
+    window.scrollTo({ top: 0, behavior: "instant" });
+  }
+
+  // ==================== RENDERERS ====================
+
+  function render() {
+    const root = document.getElementById("appRoot");
+    if (currentView === "dashboard") root.innerHTML = renderDashboard();
+    else if (currentView === "workspace") root.innerHTML = renderWorkspace();
+    else if (currentView === "bank") root.innerHTML = renderBank();
+    else if (currentView === "slides") root.innerHTML = renderSlides();
+    else if (currentView === "analytics") root.innerHTML = renderAnalytics();
+  }
+
+  function renderDashboard() {
+    const st = getStats();
+    const acc = st.answered ? Math.round((st.correct / st.answered) * 100) : 0;
+    const wrongCount = st.wrong;
+    const bmCount = store.bookmarks.length;
+
+    const partsHtml = META.parts.map((part) => {
+      const ps = getPartStats(part.id);
+      const pct = Math.round((ps.correct / ps.total) * 100);
+      const slideBadges = part.slideIds
+        .map((sid) => `<button type="button" class="pill pill-slide" data-open-slide="${sid}" title="Xem tóm tắt Slide ${sid}">📘 Slide ${sid}</button>`)
+        .join("");
+
+      return `
+        <article class="card part-card">
+          <div class="part-card-head">
+            <div>
+              <span class="part-roman">Phần ${part.roman} · 40 câu</span>
+              <h3 class="part-title">${esc(part.title)}</h3>
+            </div>
+            <span class="pill ${pct >= 80 ? "pill-success" : ""}">${ps.correct}/${ps.total} đúng</span>
+          </div>
+          <p class="part-focus">${esc(part.focus)}</p>
+          <div class="part-meta-badges">
+            <span class="pill pill-hard">★ 11 câu khó</span>
+            <span class="pill">Tỉ trọng đề thật: ${part.realFreq.pct}</span>
+            ${slideBadges}
+          </div>
+          <div class="progress-row">
+            <div class="progress-track"><div class="progress-fill" style="width:${pct}%"></div></div>
+            <span>${pct}% thành thạo</span>
+          </div>
+          <div class="part-actions">
+            <button type="button" class="btn btn-primary btn-sm" data-practice-part="${part.id}">▶ Ôn tập (Giải thích ngay)</button>
+            <button type="button" class="btn btn-sm" data-exam-part="${part.id}">⏱ Thi thử 75 phút</button>
+            <button type="button" class="btn btn-sm" data-bank-part="${part.id}">🔍 Xem danh sách</button>
+          </div>
+        </article>
+      `;
+    }).join("");
+
+    const historyHtml = store.examHistory.length
+      ? `
+        <div class="card info-card" style="margin-top:1rem;">
+          <h3>🏆 Lịch sử thi thử gần đây</h3>
+          <table class="data-table">
+            <thead>
+              <tr><th>Đề thi</th><th>Điểm</th><th>Thời gian</th><th>Ngày làm</th></tr>
+            </thead>
+            <tbody>
+              ${store.examHistory.slice(0, 5).map((h) => `
+                <tr>
+                  <td>${esc(h.title)}</td>
+                  <td><strong>${h.score}/${h.total}</strong> (${((h.score / h.total) * 10).toFixed(1)}/10)</td>
+                  <td>${formatTime(h.durationSec)}</td>
+                  <td>${esc(h.date)}</td>
+                </tr>
+              `).join("")}
+            </tbody>
+          </table>
+        </div>
+      `
+      : "";
+
+    return `
+      <section class="hero">
+        <div>
+          <span class="hero-kicker">ĐẠI HỌC BÁCH KHOA HÀ NỘI · TRƯỜNG ĐIỆN – ĐIỆN TỬ</span>
+          <h1>Ôn luyện Kỹ thuật lập trình C/C++ (ET2031)</h1>
+          <p>Trọn bộ <strong>320 câu trắc nghiệm</strong> (8 phần × 40 câu) kèm đáp án chuẩn kiểm chứng bằng g++ 13 &amp; clang 18, hướng tư duy từng bước, cảnh báo bẫy và liên kết trực tiếp <strong>Slide bài giảng llethi</strong> trên lớp.</p>
+          <div class="hero-actions">
+            <button type="button" class="hero-btn-main" id="btnStartMock">⚡ Làm đề thi thử HUST (40 câu / 75p)</button>
+            <button type="button" class="hero-btn-ghost" data-goto-view="slides">📘 Xem tóm tắt Slide llethi</button>
+            <button type="button" class="hero-btn-ghost" data-goto-view="bank">🔍 Tra cứu 320 câu</button>
+          </div>
+        </div>
+        <div class="hero-stats">
+          <div class="stat-tile">
+            <div class="stat-tile-val">${st.answered}<span style="font-size:0.9rem;font-weight:500;opacity:0.75"> / ${st.total}</span></div>
+            <div class="stat-tile-lbl">Câu đã luyện</div>
+          </div>
+          <div class="stat-tile">
+            <div class="stat-tile-val">${acc}%</div>
+            <div class="stat-tile-lbl">Độ chính xác (${st.correct} đúng)</div>
+          </div>
+          <div class="stat-tile">
+            <div class="stat-tile-val">${st.hardSolved}<span style="font-size:0.9rem;font-weight:500;opacity:0.75"> / ${st.hardTotal}</span></div>
+            <div class="stat-tile-lbl">Câu khó ★ đã vượt qua</div>
+          </div>
+          <div class="stat-tile">
+            <div class="stat-tile-val">${wrongCount}</div>
+            <div class="stat-tile-lbl">Câu làm sai cần ôn lại</div>
+          </div>
+        </div>
+      </section>
+
+      <section class="quick-strip">
+        <div class="quick-card" id="quickMock">
+          <div class="quick-card-top"><span class="quick-icon">🎯</span><span class="quick-count">40 câu · 75p</span></div>
+          <h3>Đề thi thử chuẩn HUST</h3>
+          <p>Bốc ngẫu nhiên 40 câu đúng tỉ trọng 8 chuyên đề trong đề thật.</p>
+        </div>
+        <div class="quick-card" id="quickHard">
+          <div class="quick-card-top"><span class="quick-icon">⭐</span><span class="quick-count">${st.hardTotal} câu</span></div>
+          <h3>Chinh phục câu khó ★</h3>
+          <p>Luyện chuyên sâu 88 câu khó hơn đề thật (27.5% mỗi phần).</p>
+        </div>
+        <div class="quick-card" id="quickWrong">
+          <div class="quick-card-top"><span class="quick-icon">🔁</span><span class="quick-count">${wrongCount} câu</span></div>
+          <h3>Ôn lại câu làm sai</h3>
+          <p>Tập trung xử lý dứt điểm những câu bạn từng chọn nhầm.</p>
+        </div>
+        <div class="quick-card" id="quickBookmark">
+          <div class="quick-card-top"><span class="quick-icon">🔖</span><span class="quick-count">${bmCount} câu</span></div>
+          <h3>Câu đã đánh dấu</h3>
+          <p>Xem lại nhanh các câu hay, câu bẫy bạn đã lưu bằng phím F.</p>
+        </div>
+      </section>
+
+      <div class="sec-head">
+        <div>
+          <h2>8 Phần Luyện Tập Chính Thức (Mã đề LT-2031)</h2>
+          <p>Mục tiêu mỗi phần đạt ≥ 32/40 câu đúng. Chọn <strong>Ôn tập</strong> để xem lời giải ngay từng câu hoặc <strong>Thi thử 75 phút</strong> để bấm giờ như thi thật.</p>
+        </div>
+        ${st.answered > 0 ? `<button type="button" class="btn btn-sm" id="btnResetProgress">↺ Đặt lại tiến độ</button>` : ""}
+      </div>
+
+      <section class="parts-grid">${partsHtml}</section>
+
+      <section class="info-grid">
+        <div class="card info-card">
+          <h3>📐 Quy ước chung (áp dụng cho toàn bộ 320 câu)</h3>
+          <ul class="info-list">
+            ${META.conventions.map((c) => `<li>${esc(c)}</li>`).join("")}
+          </ul>
+        </div>
+        <div class="card info-card">
+          <h3>📄 Tài liệu PDF gốc trong thư mục học tập</h3>
+          <div class="pdf-links">
+            <a class="pdf-link" href="pdfs/De_luyen_tap_ET2031-1.pdf" target="_blank"><span>📝 Đề luyện tập ET2031 (62 trang)</span><span>Mở ↗</span></a>
+            <a class="pdf-link" href="pdfs/Dap_an_chi_tiet_ET2031-1.pdf" target="_blank"><span>✅ Đáp án chi tiết ET2031 (94 trang)</span><span>Mở ↗</span></a>
+            ${META.slides.map((s) => `
+              <a class="pdf-link" href="${s.file}" target="_blank"><span>📘 Slide ${s.code} – ${esc(s.title)}</span><span>${s.pages} tr ↗</span></a>
+            `).join("")}
+          </div>
+        </div>
+      </section>
+
+      ${historyHtml}
+    `;
+  }
+
+  function renderExplanationBox(q, chosen, showBanner = true) {
+    const exp = q.explanation;
+    const isCorrect = chosen && chosen === q.answer;
+    const slideId = guessSlideId(q);
+    let bannerClass = "is-neutral";
+    let bannerText = `Đáp án đúng: ${q.answer}. ${esc(q.options[q.answer])}`;
+    if (chosen) {
+      if (isCorrect) {
+        bannerClass = "is-correct";
+        bannerText = `✅ Chính xác! Đáp án ${q.answer}: ${esc(q.options[q.answer])}`;
+      } else {
+        bannerClass = "is-wrong";
+        bannerText = `❌ Bạn chọn ${chosen} · Đáp án đúng là ${q.answer}: ${esc(q.options[q.answer])}`;
+      }
+    }
+
+    return `
+      <div class="exp-box">
+        ${showBanner ? `
+          <div class="exp-banner ${bannerClass}">
+            <span>${bannerText}</span>
+            <button type="button" class="pill pill-slide" data-open-slide="${slideId}">📘 Xem Slide ${slideId}</button>
+          </div>
+        ` : ""}
+        <div class="exp-content">
+          <div>
+            <div class="exp-section-title">💡 Hướng tư duy &amp; Bản chất</div>
+            <div>${esc(exp.summary)}</div>
+          </div>
+          <div>
+            <div class="exp-section-title">🔎 Lần vết chi tiết từng bước</div>
+            <ol class="exp-steps">
+              ${exp.steps.map((s) => `<li>${esc(s)}</li>`).join("")}
+            </ol>
+          </div>
+          ${exp.trap ? `
+            <div class="exp-trap">
+              <strong>⚠️ Bẫy thường gặp:</strong> ${esc(exp.trap)}
+            </div>
+          ` : ""}
+          ${exp.term ? `
+            <div class="exp-term">
+              <strong>📖 Thuật ngữ – ${esc(exp.term.name)}:</strong> ${esc(exp.term.desc)}
+            </div>
+          ` : ""}
+          <div class="exp-footer">
+            <span>${exp.source ? `📌 Nguồn: ${esc(exp.source)}` : `📌 Bộ đề luyện ET2031 – Phần ${META.parts[q.part - 1].roman}`}</span>
+            <span>🎓 Slide liên quan: <button type="button" class="pill pill-slide" data-open-slide="${slideId}">${esc(exp.slideRef || ("Slide " + slideId))}</button></span>
+          </div>
+        </div>
+      </div>
+    `;
+  }
+
+  function renderWorkspace() {
+    if (!session) {
+      return `
+        <div class="card empty-state">
+          <h3>Chưa có phiên luyện tập nào đang mở</h3>
+          <p>Hãy chọn một phần ôn tập hoặc bắt đầu ngay đề thi thử 40 câu theo tỉ lệ đề thật HUST.</p>
+          <div style="display:flex;gap:0.65rem;justify-content:center;flex-wrap:wrap;margin-top:1rem;">
+            <button type="button" class="btn btn-primary" data-practice-part="1">▶ Ôn Phần I: Con trỏ</button>
+            <button type="button" class="btn btn-indigo" id="btnStartMockEmpty">⚡ Đề thi thử 40 câu / 75p</button>
+            <button type="button" class="btn" data-goto-view="dashboard">← Về Tổng quan</button>
+          </div>
+        </div>
+      `;
+    }
+
+    const activeQuestions = session.submitted && session.reviewOnlyWrong
+      ? session.questions.filter((q) => session.answers[q.id] !== q.answer)
+      : session.questions;
+
+    if (session.index >= activeQuestions.length) session.index = Math.max(0, activeQuestions.length - 1);
+    const q = activeQuestions[session.index];
+    const partMeta = META.parts[q.part - 1];
+    const chosen = session.answers[q.id];
+    const showResult = session.mode === "practice" ? (Boolean(chosen) || Boolean(session.revealed[q.id])) : session.submitted;
+    const bookmarked = isBookmarked(q.id);
+
+    // Check if options are long prose -> single column
+    const maxOptLen = Math.max(...["A", "B", "C", "D"].map((k) => q.options[k].length));
+    const singleCol = maxOptLen > 34;
+
+    // Session score stats
+    const answeredCount = session.questions.filter((item) => session.answers[item.id]).length;
+    const correctCount = session.questions.filter((item) => session.answers[item.id] === item.answer).length;
+
+    let examResultHtml = "";
+    if (session.mode === "exam" && session.submitted) {
+      const total = session.questions.length;
+      const passed = correctCount >= Math.round(total * 0.8);
+      const hardQs = session.questions.filter((x) => x.hard);
+      const hardRight = hardQs.filter((x) => session.answers[x.id] === x.answer).length;
+      const wrongQs = session.questions.filter((x) => session.answers[x.id] !== x.answer);
+
+      examResultHtml = `
+        <div class="card exam-result-card">
+          <div class="score-ring ${passed ? "pass" : ""}">
+            <div class="score-ring-big">${correctCount}/${total}</div>
+            <div class="score-ring-sub">${((correctCount / total) * 10).toFixed(2)} điểm</div>
+          </div>
+          <div>
+            <h2 style="margin:0 0 0.35rem;">${passed ? "🎉 Xuất sắc! Bạn đạt mục tiêu ≥ 80%" : "📊 Đã hoàn thành bài thi thử"}</h2>
+            <p style="margin:0 0 0.85rem;color:var(--text-secondary);font-size:0.9rem;">
+              Thời gian làm bài: <strong>${formatTime(session.elapsedSec)}</strong> ·
+              Đúng câu khó ★: <strong>${hardRight}/${hardQs.length}</strong> ·
+              Sai/Bỏ trống: <strong>${wrongQs.length} câu</strong>.
+              Kéo xuống để xem lời giải chi tiết từng câu.
+            </p>
+            <div style="display:flex;gap:0.55rem;flex-wrap:wrap;">
+              <button type="button" class="btn btn-sm ${session.reviewOnlyWrong ? "btn-primary" : ""}" id="btnToggleWrongOnly">
+                ${session.reviewOnlyWrong ? `Đang lọc ${wrongQs.length} câu sai (Xem tất cả)` : `🔎 Chỉ xem ${wrongQs.length} câu sai/bỏ trống`}
+              </button>
+              <button type="button" class="btn btn-sm" id="btnRetrySession">↺ Làm lại đề này</button>
+              <button type="button" class="btn btn-sm" data-goto-view="dashboard">← Về Tổng quan</button>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    const optionsHtml = ["A", "B", "C", "D"].map((letter) => {
+      let cls = "opt-btn";
+      if (showResult) {
+        if (letter === q.answer) cls += " correct";
+        else if (letter === chosen) cls += " wrong";
+      } else if (letter === chosen) {
+        cls += " selected";
+      }
+      const isProse = q.options[letter].length > 26 || /[àáảãạăằắẳẵặâầấẩẫậèéẻẽẹêềếểễệìíỉĩịòóỏõọôồốổỗộơờớởỡợùúủũụưừứửữựỳýỷỹỵđ]/i.test(q.options[letter]);
+      return `
+        <button type="button" class="${cls}" data-choose="${letter}" ${session.mode === "exam" && session.submitted ? "disabled" : ""}>
+          <span class="opt-key">${letter}</span>
+          <span class="opt-text ${isProse ? "prose" : ""}">${esc(q.options[letter])}</span>
+        </button>
+      `;
+    }).join("");
+
+    const gridHtml = activeQuestions.map((item, idx) => {
+      const ans = session.answers[item.id];
+      let cls = "q-dot";
+      if (idx === session.index) cls += " current";
+      if (item.hard) cls += " hard";
+      if (isBookmarked(item.id)) cls += " flagged";
+      if (ans) {
+        if (session.mode === "practice" || session.submitted) {
+          cls += ans === item.answer ? " correct" : " wrong";
+        } else {
+          cls += " answered";
+        }
+      }
+      return `<button type="button" class="${cls}" data-jump="${idx}" title="Câu ${idx + 1} (${item.id})">${idx + 1}</button>`;
+    }).join("");
+
+    return `
+      <div class="card ws-bar">
+        <div class="ws-bar-left">
+          <button type="button" class="btn btn-sm" data-goto-view="dashboard">← Thoát</button>
+          <span class="ws-title">${esc(session.title)}</span>
+          <span class="pill">${session.mode === "exam" ? "Chế độ Thi thử" : "Chế độ Ôn tập"}</span>
+        </div>
+        <div class="ws-bar-left">
+          ${session.mode === "exam" && !session.submitted
+            ? `<span id="examTimer" class="timer-badge ${session.remainingSec <= 600 ? "urgent" : ""}">⏱ ${formatTime(session.remainingSec)}</span>`
+            : `<span class="pill pill-success">Đúng: ${correctCount}/${answeredCount}</span>`}
+          <span class="pill">Đã chọn: ${answeredCount}/${session.questions.length}</span>
+          ${session.mode === "exam" && !session.submitted
+            ? `<button type="button" class="btn btn-primary btn-sm" id="btnSubmitExam">✓ Nộp bài &amp; Chấm điểm</button>`
+            : ""}
+        </div>
+      </div>
+
+      ${examResultHtml}
+
+      ${activeQuestions.length === 0 ? `
+        <div class="card empty-state">
+          <h3>🎉 Tuyệt vời! Không có câu sai nào trong bài thi này.</h3>
+          <button type="button" class="btn btn-primary" id="btnToggleWrongOnly">Xem lại tất cả câu hỏi</button>
+        </div>
+      ` : `
+        <div class="ws-layout">
+          <section class="card q-card">
+            <div class="q-header">
+              <div class="q-badges">
+                <span class="part-roman" style="margin:0;">Câu ${session.index + 1} / ${activeQuestions.length}</span>
+                <span class="pill">Phần ${partMeta.roman} · Câu ${q.num}</span>
+                ${q.hard ? `<span class="pill pill-hard">★ Câu khó</span>` : ""}
+              </div>
+              <div class="q-badges">
+                ${session.mode === "practice" && !chosen ? `
+                  <button type="button" class="btn btn-sm" id="btnRevealExp">${session.revealed[q.id] ? "Ẩn lời giải" : "👁 Xem lời giải (E)"}</button>
+                ` : ""}
+                <button type="button" class="btn btn-sm ${bookmarked ? "btn-soft-primary" : ""}" data-bookmark="${q.id}">
+                  ${bookmarked ? "🔖 Đã đánh dấu" : "🔖 Đánh dấu (F)"}
+                </button>
+              </div>
+            </div>
+
+            <p class="q-prompt">${esc(q.prompt)}</p>
+
+            ${q.code ? window.CppHighlight.renderCodeBlock(q.code, "C / C++ · g++ 17 / C11") : ""}
+
+            <div class="options-list ${singleCol ? "single-col" : ""}">
+              ${optionsHtml}
+            </div>
+
+            ${showResult ? renderExplanationBox(q, chosen, true) : ""}
+
+            <div class="q-nav-footer">
+              <button type="button" class="btn" id="btnPrevQ" ${session.index === 0 ? "disabled" : ""}>← Câu trước</button>
+              <div class="kbd-hint">
+                <span>Phím tắt:</span>
+                <span><kbd>A</kbd>-<kbd>D</kbd> Chọn</span>
+                <span><kbd>←</kbd><kbd>→</kbd> Chuyển câu</span>
+                <span><kbd>F</kbd> Đánh dấu</span>
+                ${session.mode === "practice" ? `<span><kbd>E</kbd> Giải thích</span>` : ""}
+              </div>
+              <button type="button" class="btn btn-primary" id="btnNextQ" ${session.index >= activeQuestions.length - 1 ? "disabled" : ""}>Câu tiếp →</button>
+            </div>
+          </section>
+
+          <aside class="card nav-panel">
+            <h4>Danh sách câu hỏi (${activeQuestions.length})</h4>
+            <div class="q-grid">${gridHtml}</div>
+            <div class="legend">
+              <span class="legend-item"><span class="swatch" style="background:var(--success)"></span>Đúng</span>
+              <span class="legend-item"><span class="swatch" style="background:var(--danger)"></span>Sai</span>
+              <span class="legend-item"><span class="swatch" style="background:var(--indigo)"></span>Đã chọn</span>
+              <span class="legend-item">★ Câu khó</span>
+              <span class="legend-item"><span class="swatch" style="background:var(--primary);height:4px;"></span>Đánh dấu</span>
+            </div>
+          </aside>
+        </div>
+      `}
+    `;
+  }
+
+  function getFilteredBankQuestions() {
+    const kw = bankState.search.trim().toLowerCase();
+    return QUESTIONS.filter((q) => {
+      if (bankState.part !== "all" && q.part !== Number(bankState.part)) return false;
+      if (bankState.diff === "hard" && !q.hard) return false;
+      if (bankState.diff === "normal" && q.hard) return false;
+
+      const rec = store.records[q.id];
+      if (bankState.status === "unanswered" && rec) return false;
+      if (bankState.status === "correct" && (!rec || !rec.correct)) return false;
+      if (bankState.status === "wrong" && (!rec || rec.correct)) return false;
+      if (bankState.status === "bookmarked" && !isBookmarked(q.id)) return false;
+
+      if (kw) {
+        const hay = [
+          q.id,
+          q.prompt,
+          q.code || "",
+          q.options.A, q.options.B, q.options.C, q.options.D,
+          q.explanation.summary,
+          q.explanation.steps.join(" "),
+          q.explanation.trap || "",
+          q.explanation.term ? q.explanation.term.name + " " + q.explanation.term.desc : "",
+          q.explanation.source || ""
+        ].join(" ").toLowerCase();
+        if (!hay.includes(kw)) return false;
+      }
+      return true;
+    });
+  }
+
+  function renderBank() {
+    const filtered = getFilteredBankQuestions();
+    const displayList = filtered.slice(0, 60); // render up to 60 at once for snappy DOM; show load info if more
+
+    return `
+      <div class="sec-head">
+        <div>
+          <h2>Ngân hàng 320 câu trắc nghiệm ET2031</h2>
+          <p>Tìm kiếm tức thì theo từ khóa C/C++ (ví dụ: <code>sizeof</code>, <code>virtual</code>, <code>little-endian</code>, <code>malloc</code>, <code>switch</code>, <code>static</code>...)</p>
+        </div>
+        <button type="button" class="btn btn-primary btn-sm" id="btnPracticeFiltered" ${filtered.length === 0 ? "disabled" : ""}>
+          ▶ Luyện ${filtered.length} câu đang lọc
+        </button>
+      </div>
+
+      <div class="card filter-bar">
+        <input id="bankSearch" class="input" type="search" placeholder="Tìm theo đề bài, đoạn code, giải thích, bẫy..." value="${esc(bankState.search)}" />
+        <select id="bankPart" class="select">
+          <option value="all" ${bankState.part === "all" ? "selected" : ""}>Tất cả 8 phần (320)</option>
+          ${META.parts.map((p) => `<option value="${p.id}" ${String(bankState.part) === String(p.id) ? "selected" : ""}>Phần ${p.roman}: ${esc(p.shortTitle)}</option>`).join("")}
+        </select>
+        <select id="bankDiff" class="select">
+          <option value="all" ${bankState.diff === "all" ? "selected" : ""}>Mọi độ khó</option>
+          <option value="hard" ${bankState.diff === "hard" ? "selected" : ""}>Chỉ câu khó ★ (88)</option>
+          <option value="normal" ${bankState.diff === "normal" ? "selected" : ""}>Câu mức chuẩn (232)</option>
+        </select>
+        <select id="bankStatus" class="select">
+          <option value="all" ${bankState.status === "all" ? "selected" : ""}>Mọi trạng thái</option>
+          <option value="unanswered" ${bankState.status === "unanswered" ? "selected" : ""}>Chưa làm</option>
+          <option value="correct" ${bankState.status === "correct" ? "selected" : ""}>Đã làm đúng</option>
+          <option value="wrong" ${bankState.status === "wrong" ? "selected" : ""}>Làm sai</option>
+          <option value="bookmarked" ${bankState.status === "bookmarked" ? "selected" : ""}>Đã đánh dấu 🔖</option>
+        </select>
+        <button type="button" class="btn btn-sm ${bankState.showAllExp ? "btn-soft-indigo" : ""}" id="btnToggleAllExp">
+          ${bankState.showAllExp ? "👁 Đang hiện mọi lời giải" : "👁 Hiện tất cả lời giải"}
+        </button>
+      </div>
+
+      <p style="font-size:0.84rem;color:var(--text-muted);margin:0 0 0.85rem;">
+        Tìm thấy <strong>${filtered.length}</strong> câu hỏi${filtered.length > displayList.length ? ` (đang hiển thị ${displayList.length} câu đầu — hãy lọc theo phần hoặc gõ từ khóa để thu hẹp)` : ""}.
+      </p>
+
+      ${filtered.length === 0 ? `
+        <div class="card empty-state">Không tìm thấy câu hỏi nào khớp với bộ lọc hiện tại.</div>
+      ` : `
+        <div class="bank-list">
+          ${displayList.map((q) => {
+            const p = META.parts[q.part - 1];
+            const rec = store.records[q.id];
+            const isOpen = bankState.showAllExp || bankState.expandedIds.has(q.id);
+            const bm = isBookmarked(q.id);
+            return `
+              <article class="card bank-card">
+                <div class="q-header" style="margin-bottom:0.65rem;padding-bottom:0.55rem;">
+                  <div class="q-badges">
+                    <span class="part-roman" style="margin:0;">Phần ${p.roman} · Câu ${q.num}</span>
+                    ${q.hard ? `<span class="pill pill-hard">★ Câu khó</span>` : ""}
+                    ${rec ? (rec.correct ? `<span class="pill pill-success">✓ Đã đúng</span>` : `<span class="pill pill-danger">✗ Từng sai</span>`) : ""}
+                  </div>
+                  <div class="q-badges">
+                    <button type="button" class="btn btn-sm" data-toggle-bank-exp="${q.id}">${isOpen ? "Ẩn lời giải" : "Xem đáp án & giải thích"}</button>
+                    <button type="button" class="btn btn-sm ${bm ? "btn-soft-primary" : ""}" data-bookmark="${q.id}">${bm ? "🔖" : "☆"}</button>
+                  </div>
+                </div>
+                <p class="q-prompt" style="font-size:0.96rem;margin-bottom:0.75rem;">${esc(q.prompt)}</p>
+                ${q.code ? window.CppHighlight.renderCodeBlock(q.code, "C / C++") : ""}
+                <div class="options-list" style="margin-bottom:0.5rem;">
+                  ${["A", "B", "C", "D"].map((k) => {
+                    const cls = isOpen && k === q.answer ? "opt-btn correct" : "opt-btn";
+                    return `<div class="${cls}" style="cursor:default;"><span class="opt-key">${k}</span><span class="opt-text prose">${esc(q.options[k])}</span></div>`;
+                  }).join("")}
+                </div>
+                ${isOpen ? renderExplanationBox(q, null, true) : ""}
+              </article>
+            `;
+          }).join("")}
+        </div>
+      `}
+    `;
+  }
+
+  function renderSlideContent(slide) {
+    return `
+      <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:1rem;flex-wrap:wrap;margin-bottom:0.85rem;">
+        <div>
+          <span class="part-roman" style="margin-bottom:0.35rem;">SLIDE CHÍNH TRÊN LỚP · ${slide.code} (${slide.pages} trang)</span>
+          <h2 style="margin:0 0 0.3rem;font-size:1.3rem;">${esc(slide.title)}</h2>
+          <p style="margin:0;color:var(--text-secondary);font-size:0.9rem;">${esc(slide.summary)}</p>
+        </div>
+        <div style="display:flex;gap:0.5rem;flex-wrap:wrap;">
+          <a class="btn btn-indigo btn-sm" href="${slide.file}" target="_blank">📄 Mở file PDF gốc ↗</a>
+        </div>
+      </div>
+
+      <div style="display:flex;align-items:center;gap:0.45rem;flex-wrap:wrap;padding:0.7rem 0.9rem;border-radius:10px;background:var(--bg-muted);border:1px solid var(--border);margin-bottom:1rem;">
+        <span style="font-size:0.82rem;font-weight:700;color:var(--text-secondary);">Luyện ngay phần bài tập liên quan:</span>
+        ${slide.relatedParts.map((pid) => {
+          const p = META.parts[pid - 1];
+          return `<button type="button" class="btn btn-sm btn-soft-primary" data-practice-part="${pid}">Phần ${p.roman}: ${esc(p.shortTitle)}</button>`;
+        }).join("")}
+      </div>
+
+      ${slide.sections.map((sec) => `
+        <div class="slide-section">
+          <h4>${esc(sec.heading)}</h4>
+          ${sec.bullets ? `<ul class="info-list">${sec.bullets.map((b) => `<li>${esc(b)}</li>`).join("")}</ul>` : ""}
+          ${sec.table ? `
+            <table class="data-table">
+              <thead><tr>${sec.table.headers.map((h) => `<th>${esc(h)}</th>`).join("")}</tr></thead>
+              <tbody>
+                ${sec.table.rows.map((r) => `<tr>${r.map((cell) => `<td>${esc(cell)}</td>`).join("")}</tr>`).join("")}
+              </tbody>
+            </table>
+          ` : ""}
+          ${sec.code ? window.CppHighlight.renderCodeBlock(sec.code, "Ví dụ trong Slide " + slide.code) : ""}
+        </div>
+      `).join("")}
+    `;
+  }
+
+  function renderSlides() {
+    const active = getSlideById(activeSlideId);
+    return `
+      <div class="sec-head">
+        <div>
+          <h2>Slide bài giảng chính trên lớp (<code>llethi</code> – PGS.TS. Lê Thị Lan)</h2>
+          <p>Tóm tắt có hệ thống toàn bộ 6 bộ slide giảng dạy ET2031, gắn liền trực tiếp với các dạng câu hỏi trong bộ đề luyện.</p>
+        </div>
+      </div>
+
+      <div class="slide-tabs">
+        ${META.slides.map((s) => `
+          <button type="button" class="slide-tab ${s.id === active.id ? "active" : ""}" data-select-slide="${s.id}">
+            <span>${s.code}</span>
+            <span>${esc(s.title)}</span>
+          </button>
+        `).join("")}
+      </div>
+
+      <section class="card slide-detail">
+        ${renderSlideContent(active)}
+      </section>
+    `;
+  }
+
+  function renderAnalytics() {
+    const totalReal = META.parts.reduce((acc, p) => acc + p.realFreq.total, 0);
+
+    return `
+      <div class="sec-head">
+        <div>
+          <h2>Phân tích tần suất đề thi thật ET2031 &amp; Lộ trình ôn 5 tuần</h2>
+          <p>Tổng hợp từ 91 câu thực tế (đề 2022.1, 2023.1, 2023.2, 2024.1 và bài tập trên lớp) trong tài liệu đáp án chi tiết.</p>
+        </div>
+      </div>
+
+      <section class="card info-card" style="margin-bottom:1.4rem;">
+        <h3>📊 1. Phân bố chủ đề trong đề thi thật HUST</h3>
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Phần</th>
+              <th>Chủ đề</th>
+              <th>2022.1</th>
+              <th>2023.1</th>
+              <th>2023.2*</th>
+              <th>2024.1</th>
+              <th>Trên lớp</th>
+              <th>Tổng</th>
+              <th>Tỉ trọng</th>
+              <th>Hành động</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${META.parts.map((p) => {
+              const f = p.realFreq;
+              const pctNum = parseInt(f.pct, 10);
+              return `
+                <tr>
+                  <td><strong>Phần ${p.roman}</strong></td>
+                  <td>${esc(p.title)}</td>
+                  <td>${f.y221}</td>
+                  <td>${f.y231}</td>
+                  <td>${f.y232}</td>
+                  <td>${f.y241}</td>
+                  <td>${f.cls}</td>
+                  <td><strong>${f.total}</strong></td>
+                  <td>
+                    <div class="freq-bar-wrap">
+                      <div class="freq-bar"><span style="width:${pctNum * 3.5}%"></span></div>
+                      <strong>${f.pct}</strong>
+                    </div>
+                  </td>
+                  <td><button type="button" class="btn btn-sm btn-soft-primary" data-practice-part="${p.id}">Ôn ngay</button></td>
+                </tr>
+              `;
+            }).join("")}
+            <tr style="font-weight:700;background:var(--bg-muted);">
+              <td colspan="2">TỔNG CỘNG</td>
+              <td>20</td><td>10</td><td>11</td><td>40</td><td>10</td><td>${totalReal}</td><td>100%</td><td></td>
+            </tr>
+          </tbody>
+        </table>
+        <p style="font-size:0.8rem;color:var(--text-muted);margin:0.4rem 0 0;">
+          * Kiểu câu hỏi chủ đạo: "Cho biết kết quả in ra / giá trị biến" chiếm ~78% (35/40 câu đề 2024.1). Đề thi chuyển sang 40 câu / 75 phút (trung bình &lt; 2 phút/câu).
+        </p>
+      </section>
+
+      <div class="sec-head">
+        <div>
+          <h2>🔥 2. 7 Dạng câu LẶP LẠI nhiều năm (Bắt buộc phải thuộc)</h2>
+          <p>Bấm "Luyện nhóm này" để làm ngay các câu mẫu tương ứng trong ngân hàng 320 câu.</p>
+        </div>
+      </div>
+
+      <section class="pattern-grid">
+        ${META.repeatingPatterns.map((pat, idx) => `
+          <article class="card pattern-card">
+            <span class="pattern-years">${esc(pat.years)}</span>
+            <h4>${esc(pat.title)}</h4>
+            <p>${esc(pat.desc)}</p>
+            <div style="margin-top:auto;padding-top:0.35rem;">
+              <button type="button" class="btn btn-sm btn-soft-indigo" data-practice-pattern="${idx}">▶ Luyện ${pat.questions.length} câu trọng tâm</button>
+            </div>
+          </article>
+        `).join("")}
+      </section>
+
+      <div class="sec-head">
+        <div>
+          <h2>🗓️ 3. Lộ trình ôn tập 5 tuần (Mục tiêu ≥ 32/40 mỗi phần)</h2>
+          <p>Đánh dấu các tuần đã hoàn thành (tự động lưu trên trình duyệt của bạn).</p>
+        </div>
+      </div>
+
+      <section class="roadmap-list" style="margin-bottom:1.6rem;">
+        ${META.roadmap.map((r) => {
+          const done = store.roadmapDone.includes(r.week);
+          return `
+            <div class="card roadmap-item ${done ? "done" : ""}">
+              <input type="checkbox" class="roadmap-check" data-roadmap-week="${r.week}" ${done ? "checked" : ""} />
+              <div style="flex:1;">
+                <div style="font-weight:700;margin-bottom:0.2rem;">${esc(r.title)}</div>
+                <div style="font-size:0.86rem;color:var(--text-secondary);margin-bottom:0.5rem;">${esc(r.detail)}</div>
+                <div style="display:flex;gap:0.4rem;flex-wrap:wrap;">
+                  ${r.parts.map((pid) => {
+                    const p = META.parts[pid - 1];
+                    return `<button type="button" class="btn btn-sm" data-practice-part="${pid}">Phần ${p.roman}</button>`;
+                  }).join("")}
+                </div>
+              </div>
+            </div>
+          `;
+        }).join("")}
+      </section>
+
+      <section class="card info-card">
+        <h3>🔗 4. Tài liệu tra cứu cppreference.com theo từng phần</h3>
+        <div class="parts-grid" style="margin-bottom:0;">
+          ${META.parts.map((p) => `
+            <div>
+              <strong style="font-size:0.9rem;color:var(--primary);">Phần ${p.roman}. ${esc(p.title)}</strong>
+              <ul class="info-list" style="margin-top:0.35rem;">
+                ${p.refs.map((ref) => `<li><a href="${ref.url}" target="_blank" rel="noopener">${esc(ref.label)} ↗</a></li>`).join("")}
+              </ul>
+            </div>
+          `).join("")}
+        </div>
+      </section>
+    `;
+  }
+
+  // ==================== MODAL ====================
+
+  function openSlideModal(slideId) {
+    const slide = getSlideById(slideId);
+    document.getElementById("slideModalKicker").textContent = `SLIDE CHÍNH TRÊN LỚP · LLETHI · ${slide.code}`;
+    document.getElementById("slideModalTitle").textContent = slide.title;
+    document.getElementById("slideModalBody").innerHTML = renderSlideContent(slide);
+    document.getElementById("slideModal").classList.remove("hidden");
+  }
+
+  function closeSlideModal() {
+    document.getElementById("slideModal").classList.add("hidden");
+  }
+
+  // ==================== EVENT HANDLERS ====================
+
+  document.addEventListener("click", (e) => {
+    const target = e.target;
+
+    // Copy code button
+    const copyBtn = target.closest("[data-copy]");
+    if (copyBtn) {
+      const code = decodeURIComponent(copyBtn.dataset.copy);
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(code).then(() => showToast("Đã sao chép đoạn code C/C++"));
+      } else {
+        const ta = document.createElement("textarea");
+        ta.value = code;
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand("copy");
+        ta.remove();
+        showToast("Đã sao chép đoạn code C/C++");
+      }
+      return;
+    }
+
+    // Open slide modal
+    const openSlideBtn = target.closest("[data-open-slide]");
+    if (openSlideBtn) {
+      openSlideModal(openSlideBtn.dataset.openSlide);
+      return;
+    }
+
+    // Select slide tab
+    const selSlideBtn = target.closest("[data-select-slide]");
+    if (selSlideBtn) {
+      activeSlideId = selSlideBtn.dataset.selectSlide;
+      render();
+      return;
+    }
+
+    // Nav button or goto-view
+    const navBtn = target.closest(".nav-btn, [data-goto-view]");
+    if (navBtn) {
+      const v = navBtn.dataset.view || navBtn.dataset.gotoView;
+      closeSlideModal();
+      switchView(v);
+      return;
+    }
+
+    // Practice specific part
+    const pracPartBtn = target.closest("[data-practice-part]");
+    if (pracPartBtn) {
+      const pid = Number(pracPartBtn.dataset.practicePart);
+      const p = META.parts[pid - 1];
+      closeSlideModal();
+      startSession({
+        title: `Phần ${p.roman}: ${p.title}`,
+        mode: "practice",
+        questions: QUESTIONS.filter((q) => q.part === pid)
+      });
+      return;
+    }
+
+    // Timed exam specific part
+    const examPartBtn = target.closest("[data-exam-part]");
+    if (examPartBtn) {
+      const pid = Number(examPartBtn.dataset.examPart);
+      const p = META.parts[pid - 1];
+      startSession({
+        title: `Thi thử Phần ${p.roman}: ${p.title}`,
+        mode: "exam",
+        questions: QUESTIONS.filter((q) => q.part === pid),
+        durationMin: 75
+      });
+      return;
+    }
+
+    // Bank filtered by part
+    const bankPartBtn = target.closest("[data-bank-part]");
+    if (bankPartBtn) {
+      bankState.part = bankPartBtn.dataset.bankPart;
+      bankState.search = "";
+      bankState.diff = "all";
+      bankState.status = "all";
+      switchView("bank");
+      return;
+    }
+
+    // Practice repeating pattern
+    const patBtn = target.closest("[data-practice-pattern]");
+    if (patBtn) {
+      const pat = META.repeatingPatterns[Number(patBtn.dataset.practicePattern)];
+      const qs = pat.questions.map((id) => Q_MAP.get(id)).filter(Boolean);
+      startSession({
+        title: `Dạng hay gặp: ${pat.title}`,
+        mode: "practice",
+        questions: qs
+      });
+      return;
+    }
+
+    // Dashboard quick cards & buttons
+    if (target.closest("#btnStartMock, #quickMock, #btnStartMockEmpty")) {
+      startHustMockExam();
+      return;
+    }
+    if (target.closest("#quickHard")) {
+      startSession({
+        title: "Chuyên đề 88 câu khó (★)",
+        mode: "practice",
+        questions: QUESTIONS.filter((q) => q.hard)
+      });
+      return;
+    }
+    if (target.closest("#quickWrong")) {
+      const wrongQs = QUESTIONS.filter((q) => store.records[q.id] && !store.records[q.id].correct);
+      if (wrongQs.length === 0) {
+        showToast("Bạn chưa có câu làm sai nào!");
+        return;
+      }
+      startSession({
+        title: `Ôn lại ${wrongQs.length} câu từng làm sai`,
+        mode: "practice",
+        questions: wrongQs
+      });
+      return;
+    }
+    if (target.closest("#quickBookmark")) {
+      const bmQs = store.bookmarks.map((id) => Q_MAP.get(id)).filter(Boolean);
+      if (bmQs.length === 0) {
+        showToast("Bạn chưa đánh dấu câu hỏi nào! (Dùng nút 🔖 hoặc phím F)");
+        return;
+      }
+      startSession({
+        title: `Các câu đã đánh dấu (${bmQs.length} câu)`,
+        mode: "practice",
+        questions: bmQs
+      });
+      return;
+    }
+    if (target.closest("#btnResetProgress")) {
+      if (confirm("Xóa toàn bộ lịch sử làm bài, điểm thi thử và danh sách đánh dấu?")) {
+        const theme = store.theme;
+        store = defaultStore();
+        store.theme = theme;
+        saveStore();
+        session = null;
+        stopTimer();
+        showToast("Đã đặt lại toàn bộ tiến độ");
+        render();
+      }
+      return;
+    }
+
+    // Workspace interactions
+    const optBtn = target.closest("[data-choose]");
+    if (optBtn && session) {
+      const activeList = session.submitted && session.reviewOnlyWrong
+        ? session.questions.filter((q) => session.answers[q.id] !== q.answer)
+        : session.questions;
+      const q = activeList[session.index];
+      if (!q) return;
+      if (session.mode === "exam" && session.submitted) return;
+      const letter = optBtn.dataset.choose;
+      session.answers[q.id] = letter;
+      if (session.mode === "practice") {
+        recordAnswer(q, letter);
+      }
+      render();
+      return;
+    }
+
+    const jumpBtn = target.closest("[data-jump]");
+    if (jumpBtn && session) {
+      session.index = Number(jumpBtn.dataset.jump);
+      render();
+      window.scrollTo({ top: 0, behavior: "smooth" });
+      return;
+    }
+
+    if (target.closest("#btnPrevQ") && session && session.index > 0) {
+      session.index--;
+      render();
+      window.scrollTo({ top: 0, behavior: "smooth" });
+      return;
+    }
+    if (target.closest("#btnNextQ") && session) {
+      const activeList = session.submitted && session.reviewOnlyWrong
+        ? session.questions.filter((q) => session.answers[q.id] !== q.answer)
+        : session.questions;
+      if (session.index < activeList.length - 1) {
+        session.index++;
+        render();
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      }
+      return;
+    }
+
+    if (target.closest("#btnRevealExp") && session) {
+      const q = session.questions[session.index];
+      session.revealed[q.id] = !session.revealed[q.id];
+      render();
+      return;
+    }
+
+    if (target.closest("#btnSubmitExam")) {
+      submitExam(false);
+      return;
+    }
+
+    if (target.closest("#btnToggleWrongOnly") && session) {
+      session.reviewOnlyWrong = !session.reviewOnlyWrong;
+      session.index = 0;
+      render();
+      return;
+    }
+
+    if (target.closest("#btnRetrySession") && session) {
+      startSession({
+        title: session.title,
+        mode: session.mode,
+        questions: session.questions,
+        durationMin: Math.round(session.durationSec / 60)
+      });
+      return;
+    }
+
+    // Bookmark toggle
+    const bmBtn = target.closest("[data-bookmark]");
+    if (bmBtn) {
+      toggleBookmark(bmBtn.dataset.bookmark);
+      render();
+      return;
+    }
+
+    // Bank interactions
+    const toggleExpBtn = target.closest("[data-toggle-bank-exp]");
+    if (toggleExpBtn) {
+      const qId = toggleExpBtn.dataset.toggleBankExp;
+      if (bankState.expandedIds.has(qId)) bankState.expandedIds.delete(qId);
+      else bankState.expandedIds.add(qId);
+      render();
+      return;
+    }
+
+    if (target.closest("#btnToggleAllExp")) {
+      bankState.showAllExp = !bankState.showAllExp;
+      render();
+      return;
+    }
+
+    if (target.closest("#btnPracticeFiltered")) {
+      const list = getFilteredBankQuestions();
+      startSession({
+        title: `Luyện theo bộ lọc (${list.length} câu)`,
+        mode: "practice",
+        questions: list
+      });
+      return;
+    }
+
+    // Close modal on backdrop click
+    if (target.id === "slideModal") {
+      closeSlideModal();
+    }
+  });
+
+  // Inputs & selects
+  document.addEventListener("input", (e) => {
+    if (e.target.id === "bankSearch") {
+      bankState.search = e.target.value;
+      const caret = e.target.selectionStart;
+      render();
+      const inp = document.getElementById("bankSearch");
+      if (inp) {
+        inp.focus();
+        inp.setSelectionRange(caret, caret);
+      }
+    }
+  });
+
+  document.addEventListener("change", (e) => {
+    if (e.target.id === "bankPart") { bankState.part = e.target.value; render(); }
+    else if (e.target.id === "bankDiff") { bankState.diff = e.target.value; render(); }
+    else if (e.target.id === "bankStatus") { bankState.status = e.target.value; render(); }
+    else if (e.target.dataset.roadmapWeek) {
+      const wk = Number(e.target.dataset.roadmapWeek);
+      if (e.target.checked) {
+        if (!store.roadmapDone.includes(wk)) store.roadmapDone.push(wk);
+      } else {
+        store.roadmapDone = store.roadmapDone.filter((w) => w !== wk);
+      }
+      saveStore();
+      render();
+    }
+  });
+
+  // Keyboard shortcuts in workspace
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape") {
+      closeSlideModal();
+      return;
+    }
+    if (currentView !== "workspace" || !session) return;
+    if (["INPUT", "TEXTAREA", "SELECT"].includes(document.activeElement.tagName)) return;
+
+    const activeList = session.submitted && session.reviewOnlyWrong
+      ? session.questions.filter((q) => session.answers[q.id] !== q.answer)
+      : session.questions;
+    const q = activeList[session.index];
+    if (!q) return;
+
+    const k = e.key.toLowerCase();
+    if (k === "arrowright" && session.index < activeList.length - 1) {
+      session.index++;
+      render();
+    } else if (k === "arrowleft" && session.index > 0) {
+      session.index--;
+      render();
+    } else if (k === "f") {
+      toggleBookmark(q.id);
+      render();
+    } else if (k === "e" && session.mode === "practice") {
+      session.revealed[q.id] = !session.revealed[q.id];
+      render();
+    } else if (["a", "b", "c", "d", "1", "2", "3", "4"].includes(k)) {
+      if (session.mode === "exam" && session.submitted) return;
+      const map = { a: "A", b: "B", c: "C", d: "D", "1": "A", "2": "B", "3": "C", "4": "D" };
+      const letter = map[k];
+      session.answers[q.id] = letter;
+      if (session.mode === "practice") recordAnswer(q, letter);
+      render();
+    }
+  });
+
+  // Static header hooks
+  document.getElementById("themeToggle").addEventListener("click", toggleTheme);
+  document.getElementById("closeSlideModal").addEventListener("click", closeSlideModal);
+  document.getElementById("brandHome").addEventListener("click", () => switchView("dashboard"));
+  document.getElementById("brandHome").addEventListener("keydown", (e) => {
+    if (e.key === "Enter" || e.key === " ") switchView("dashboard");
+  });
+
+  // Init
+  applyTheme();
+  render();
+})();
